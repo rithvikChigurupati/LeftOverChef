@@ -26,7 +26,11 @@ SECRET_KEY = 'django-insecure-u+)!x@)1$hzjwp44gvw7-_z^x_5+_9q!adw&y(e*tpj+6q7&(c
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'recipe-finder-edda5dad7dbc.herokuapp.com/',
+]
 
 
 # Application definition
