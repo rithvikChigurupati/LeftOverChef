@@ -1,2 +1,2 @@
 release: python manage.py migrate
-web: gunicorn recipe_finder.wsgi
+web: gunicorn left-over-chef.wsgi
