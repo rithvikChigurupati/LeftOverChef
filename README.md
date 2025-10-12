@@ -47,8 +47,6 @@
 - Use kebab-case for file names.
 - Use snake_case for function names.
 
--
-
 # Contributing
 
 - When pushing code, branch off from `dev` and create a `{name}-{description}` branch.
