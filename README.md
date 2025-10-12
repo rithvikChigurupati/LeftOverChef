@@ -13,6 +13,10 @@
 ```
 {project_base_dir}/
 ├── manage.py
+├── Procfile
+├── README.md
+├── requirements.txt
+├── db.sqlite3
 ├── left-over-chef/
 │   ├── __init__.py
 │   ├── asgi.py
@@ -27,17 +31,21 @@
 │   ├── tests.py
 │   ├── urls.py
 │   ├── views.py
-│   └── wsgi.py
-├── messages/
-│   ├── __init__.py
-│   ├── admin.py
-│   ├── apps.py
-│   ├── models.py
-│   ├── tests.py
-│   ├── urls.py
-│   ├── views.py
-│   └── wsgi.py
-└── requirements.txt
+│   ├── migrations/
+│   ├── management/
+│   │   └── commands/
+│   ├── static/
+│   │   └── auth/
+│   │       └── css/
+│   │           └── auth-shared.css
+│   └── templates/
+│       └── auth/
+│           ├── login.html
+│           ├── profile.html
+│           └── register.html
+├── staticfiles/
+│   └── admin/
+├── venv/
 ```
 
 # Style guides
