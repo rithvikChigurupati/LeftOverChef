@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}LeftOverChef - Turn leftovers into delicious meals{% endblock %}
+
+{% block content %}
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="{% url 'home:landing' %}" class="logo">
+                <i class="fas fa-utensils"></i>
+                <span>LeftOverChef</span>
+            </a>
+            <div class="nav-links">
+                <a href="{% url 'auth:login' %}" class="btn btn-ghost">Sign In</a>
+                <a href="{% url 'auth:register' %}" class="btn btn-primary">Get Started</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Turn leftovers into delicious meals</h1>
+                <p>Discover recipes based on ingredients you already have. Save money, reduce waste, and cook with confidence.</p>
+                <div class="hero-buttons">
+                    <a href="{% url 'auth:register' %}" class="btn btn-primary btn-large">
+                        Start Cooking
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                    <a href="#features" class="btn btn-secondary btn-large">Learn More</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <div class="container">
+            <h2>Everything you need to cook smarter</h2>
+            <div class="features-grid">
+                <div class="feature">
+                    <i class="fas fa-utensils"></i>
+                    <h3>Smart Recipe Matching</h3>
+                    <p>Enter your ingredients and instantly get recipes you can make right now.</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-clock"></i>
+                    <h3>Expiration Tracking</h3>
+                    <p>Get notified before ingredients expire. Never waste food again.</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-heart"></i>
+                    <h3>Save Favorites</h3>
+                    <p>Save favorites and get recommendations based on your preferences.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="container">
+            <div class="stats-grid">
+                <div class="stat">
+                    <h3>500+</h3>
+                    <p>Recipes</p>
+                </div>
+                <div class="stat">
+                    <h3>85%</h3>
+                    <p>Less Waste</p>
+                </div>
+                <div class="stat">
+                    <h3>1000+</h3>
+                    <p>Students</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="container">
+            <h2>Ready to start cooking smarter?</h2>
+            <p>Join hundreds of UVA students reducing food waste</p>
+            <a href="{% url 'auth:register' %}" class="btn btn-large btn-white">
+                Get Started Free
+                <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>© 2025 LeftOverChef. Made for UVA students.</p>
+        </div>
+    </footer>
+{% endblock %}
+
