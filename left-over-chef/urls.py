@@ -21,5 +21,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('allauth.urls')),  # django-allauth URLs
     path('auth/', include('auth.urls')),
-    path('', include('auth.urls')),  # Root URL redirects to auth
+    path('', include('home.urls')),  # Landing page at root
 ]
