@@ -17,13 +17,30 @@
 ├── README.md
 ├── requirements.txt
 ├── db.sqlite3
-├── left-over-chef/
+├── left-over-chef/          # Django project settings
 │   ├── __init__.py
 │   ├── asgi.py
 │   ├── settings.py
 │   ├── urls.py
 │   └── wsgi.py
-├── auth/
+├── templates/               # Shared templates
+│   └── base.html           # Base template with common HTML structure
+├── static/                  # Shared static files
+│   └── css/
+│       └── main.css        # Unified stylesheet for all pages
+├── home/                    # Landing page app
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   ├── views.py
+│   ├── migrations/
+│   └── templates/
+│       └── home/
+│           └── landing.html
+├── auth/                    # Authentication app
 │   ├── __init__.py
 │   ├── admin.py
 │   ├── apps.py
@@ -34,18 +51,14 @@
 │   ├── migrations/
 │   ├── management/
 │   │   └── commands/
-│   ├── static/
-│   │   └── auth/
-│   │       └── css/
-│   │           └── auth-shared.css
 │   └── templates/
 │       └── auth/
 │           ├── login.html
 │           ├── profile.html
 │           └── register.html
-├── staticfiles/
+├── staticfiles/             # Collected static files (Django collects here)
 │   └── admin/
-├── venv/
+├── venv/                    # Virtual environment
 ```
 
 # Style guides
@@ -61,12 +74,31 @@
 - When merging, create a PR to `dev`, this will trigger a CI/CD pipeline to test the code (still need to configure)
 - After a sprint, we merge `dev` into `main` and deploy to production to heroku
 
-# Sprint 2
+# Architecture
 
-## Auth
+## Apps
 
-Use `django-allauth` for authentication.
+- **home**: Landing page and public-facing content
+- **auth**: User authentication (login, register, profile)
 
-## DB
+## Templates
+
+- **Base Template**: `templates/base.html` - shared HTML structure with Bootstrap, FontAwesome, and main.css
+- **App Templates**: Each app has its own templates folder following Django conventions
+
+## Styling
+
+- **Unified CSS**: All styles consolidated in `static/css/main.css`
+- **Bootstrap 5**: Used for responsive layout and components
+- **FontAwesome 6**: Used for icons throughout the site
+- **Color Scheme**: Primary green (#354f1f) for brand consistency
+
+## Sprint 2
+
+### Auth
+
+Use `django-allauth` for authentication with Google OAuth support.
+
+### DB
 
 Locally we will use `sqlite3` (built in and configured by default with django), but for production we will use `postgresql` on heroku.
