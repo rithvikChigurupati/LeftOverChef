@@ -15,7 +15,7 @@ def login_view(request):
             if user is not None:
                 login(request, user)
                 messages.success(request, 'Successfully logged in!')
-                return redirect('auth:profile')
+                return redirect('core:pantry')
             else:
                 messages.error(request, 'Invalid username or password.')
         else:
@@ -50,7 +50,7 @@ def register_view(request):
         user = User.objects.create_user(username=username, email=email, password=password)
         login(request, user)
         messages.success(request, 'Account created successfully!')
-        return redirect('auth:profile')
+        return redirect('core:pantry')
     
     return render(request, 'auth/register.html')
 

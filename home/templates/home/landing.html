@@ -3,19 +3,7 @@
 {% block title %}LeftOverChef - Turn leftovers into delicious meals{% endblock %}
 
 {% block content %}
-    <!-- Navigation -->
-    <nav class="navbar">
-        <div class="container">
-            <a href="{% url 'home:landing' %}" class="logo">
-                <i class="fas fa-utensils"></i>
-                <span>LeftOverChef</span>
-            </a>
-            <div class="nav-links">
-                <a href="{% url 'auth:login' %}" class="btn btn-ghost">Sign In</a>
-                <a href="{% url 'auth:register' %}" class="btn btn-primary">Get Started</a>
-            </div>
-        </div>
-    </nav>
+    {% include 'includes/navbar.html' %}
 
     <!-- Hero Section -->
     <section class="hero">
