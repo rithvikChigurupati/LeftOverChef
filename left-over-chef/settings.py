@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     # Local apps
     'home',
     'auth.apps.AuthConfig',
+    'core.apps.CoreConfig'
 ]
 
 SITE_ID = 1
@@ -176,7 +177,7 @@ SOCIALACCOUNT_EMAIL_REQUIRED = False
 SOCIALACCOUNT_QUERY_EMAIL = True  # Request email from provider
 
 # Redirect URLs after login/logout
-LOGIN_REDIRECT_URL = '/profile/'
+LOGIN_REDIRECT_URL = '/dashboard/pantry/'
 ACCOUNT_LOGOUT_REDIRECT_URL = '/auth/login/'
 SOCIALACCOUNT_LOGIN_ON_GET = True  # Enable direct login on GET request
 
