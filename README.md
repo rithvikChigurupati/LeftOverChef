@@ -4,12 +4,14 @@
 
 1. Clone the repository: `git clone https://github.com/uva-cs3240-f25/project-b-28.git`
 2. Cd into the repository: `cd project-b-28`
-3. Create and activate a virtual environment: `python -m venv venv` (might need to use `python3` instead of `python`) and `source venv/bin/activate`
-4. Install dependencies: `pip install -r requirements.txt`
-5. Migrate the database: `python manage.py migrate`
-6. (Optional) To set up .env file, create a `.env` file in the root directory and copy the env file content (send in group chat) into the file.
-7. (Optional, needs step 6 to be done first), in order to make google auth works on your local machine, you would need to create a superuser by running `python manage.py createsuperuser`. Login with the superuser credentials to access the admin panel. And inside the admin panel inside social application -> google auth, enter the .env file entry to the according fields, and also make sure that the localhost:8000 is in the chosen site, section.
-8. Run the development server: `python manage.py runserver`, if everything is working, you should see a message saying "Starting development server at http://127.0.0.1:8000/"
+3. `git checkout dev` to switch to the dev branch
+4. Create and activate a virtual environment: `python -m venv venv` (might need to use `python3` instead of `python`) and `source venv/bin/activate`
+5. Install dependencies: `pip install -r requirements.txt`
+6. Migrate the database: `python manage.py migrate`
+7. (Optional) To set up .env file, create a `.env` file in the root directory and copy the env file content (send in group chat) into the file.
+8. (Optional, needs step 7 to be done first), in order to make google auth works on your local machine, you would need to create a superuser by running `python manage.py createsuperuser`. Login with the superuser credentials to access the admin panel. And inside the admin panel inside social application -> google auth, enter the .env file entry to the according fields, and also make sure that the localhost:8000 is in the chosen site, section.
+9. Run the development server: `python manage.py runserver`, if everything is working, you should see a message saying "Starting development server at http://127.0.0.1:8000/"
+10. Before commit, make sure you make your own branch of `{your-name}-{description}` and push your changes to the branch.
 
 # Project Structure:
 
