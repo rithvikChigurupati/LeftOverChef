@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "home",
     "auth.apps.AuthConfig",
     "core.apps.CoreConfig",
+    "admin_panel.apps.AdminPanelConfig",
 ]
 
 SITE_ID = 1

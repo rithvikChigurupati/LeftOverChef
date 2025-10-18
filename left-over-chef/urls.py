@@ -22,6 +22,7 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),  # django-allauth URLs
     path('auth/', include('auth.urls')),
     path('dashboard/', include('core.urls')),
+    path('admin-panel/', include('admin_panel.urls')),
     path('', include('home.urls')),  # Landing page at root
 ]
 
