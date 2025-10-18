@@ -1,5 +1,5 @@
 """
-URL configuration for recipe_finder project.
+URL configuration for left-over-chef project.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/5.2/topics/http/urls/
@@ -15,8 +15,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('accounts/', include('allauth.urls')),  # django-allauth URLs
+    path('auth/', include('auth.urls')),
+    path('dashboard/', include('core.urls')),
+    path('admin-panel/', include('admin_panel.urls')),
+    path('', include('home.urls')),  # Landing page at root
 ]
+

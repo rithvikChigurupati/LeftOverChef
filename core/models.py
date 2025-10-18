@@ -1,0 +1,21 @@
+from django.db import models
+
+# Create your models here.
+
+
+class FoodEntry(models.Model):
+    name = models.CharField(max_length=255)
+    size = models.CharField(max_length=100)
+    tags = models.JSONField(default=list, blank=True)
+    expire_date = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.size})"
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["expire_date"]),
+        ]
+        ordering = ["-updated_at"]
