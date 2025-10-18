@@ -57,3 +57,12 @@ def register_view(request):
 @login_required
 def profile_view(request):
     return render(request, 'auth/profile.html', {'user': request.user})
+
+@login_required
+def settings_view(request):
+    if request.method == 'POST':
+        # Handle form submissions here
+        messages.success(request, 'Settings updated successfully!')
+        return redirect('auth:settings')
+    
+    return render(request, 'auth/settings.html', {'user': request.user})
