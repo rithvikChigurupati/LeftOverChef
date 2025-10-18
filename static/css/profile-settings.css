@@ -12,7 +12,7 @@
 }
 
 /* Card Components */
-.profile-header, .settings-content, .activity-list, .environmental-impact, .achievement-card, .recipe-card {
+.profile-header, .settings-content, .activity-list, .achievement-card, .recipe-card {
     background: white;
     border-radius: 12px;
     padding: 32px;
@@ -20,7 +20,7 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.activity-list, .environmental-impact {
+.activity-list {
     padding: 24px;
 }
 
@@ -99,12 +99,12 @@
 }
 
 /* Grids */
-.stats-grid, .recipes-grid, .achievements-grid, .impact-stats {
+.stats-grid, .recipes-grid, .achievements-grid {
     display: grid;
     gap: 24px;
 }
 
-.stats-grid, .impact-stats {
+.stats-grid {
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 
@@ -117,25 +117,21 @@
 }
 
 /* Stat Cards */
-.stat-card, .impact-card {
+.stat-card {
     text-align: center;
     padding: 20px;
     background: #f8f9fa;
     border-radius: 8px;
 }
 
-.stat-number, .impact-number {
+.stat-number {
     font-size: 32px;
     font-weight: 700;
     color: #354f1f;
     margin-bottom: 8px;
 }
 
-.impact-number {
-    font-size: 24px;
-}
-
-.stat-label, .impact-label {
+.stat-label {
     font-size: 14px;
     color: #666;
     font-weight: 500;
@@ -331,36 +327,6 @@
     color: #155724;
 }
 
-/* Environmental Impact */
-.environmental-impact h3 {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 24px;
-    font-weight: 700;
-    color: #1a1a1a;
-    margin-bottom: 16px;
-}
-
-.environmental-impact p {
-    color: #666;
-    margin-bottom: 24px;
-    font-size: 16px;
-}
-
-.impact-icon {
-    width: 40px;
-    height: 40px;
-    background: #354f1f;
-    color: white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 12px;
-    font-size: 16px;
-}
-
 /* Settings */
 .settings-header {
     margin-bottom: 32px;
@@ -525,7 +491,7 @@
         margin-top: 16px;
     }
     
-    .stats-grid, .impact-stats {
+    .stats-grid {
         grid-template-columns: repeat(2, 1fr);
     }
     
