@@ -1,8 +1,8 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from datetime import timedelta
 from .models import FoodEntry
 import json
 
@@ -11,12 +11,13 @@ import json
 def dashboard(request):
     return render(request, 'dashboard.html')
 
+@login_required
 def pantry(request):
     # Get search query
     search_query = request.GET.get('search', '')
     
-    # Get all food entries
-    ingredients = FoodEntry.objects.all()
+    # Get food entries for the current user only
+    ingredients = FoodEntry.objects.filter(user=request.user)
     
     # Filter by search query if provided
     if search_query:
@@ -62,6 +63,7 @@ def pantry(request):
     
     return render(request, 'pantry.html', context)
 
+@login_required
 @require_http_methods(["POST"])
 def add_ingredient(request):
     try:
@@ -74,6 +76,7 @@ def add_ingredient(request):
         
         # Create new ingredient
         ingredient = FoodEntry.objects.create(
+            user=request.user,
             name=data['name'],
             size=data['size'],
             tags=data.get('tags', []),
@@ -91,10 +94,11 @@ def add_ingredient(request):
             'error': str(e)
         }, status=400)
 
+@login_required
 @require_http_methods(["DELETE"])
 def delete_ingredient(request, ingredient_id):
     try:
-        ingredient = get_object_or_404(FoodEntry, id=ingredient_id)
+        ingredient = get_object_or_404(FoodEntry, id=ingredient_id, user=request.user)
         ingredient.delete()
         return JsonResponse({
             'success': True,
