@@ -21,75 +21,73 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-u+)!x@)1$hzjwp44gvw7-_z^x_5+_9q!adw&y(e*tpj+6q7&(c'
+SECRET_KEY = "django-insecure-u+)!x@)1$hzjwp44gvw7-_z^x_5+_9q!adw&y(e*tpj+6q7&(c"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 ALLOWED_HOSTS = [
-    'localhost',
-    '127.0.0.1',
-    'immiscibly-unelidible-ardis.ngrok-free.dev',
-    'recipe-finder-edda5dad7dbc.herokuapp.com',
-    '.herokuapp.com',
+    "localhost",
+    "127.0.0.1",
+    "immiscibly-unelidible-ardis.ngrok-free.dev",
+    "recipe-finder-edda5dad7dbc.herokuapp.com",
+    ".herokuapp.com",
 ]
 
 # CSRF trusted origins for external domains (like ngrok)
 CSRF_TRUSTED_ORIGINS = [
-    'https://immiscibly-unelidible-ardis.ngrok-free.dev',
-    'https://recipe-finder-edda5dad7dbc.herokuapp.com',
+    "https://immiscibly-unelidible-ardis.ngrok-free.dev",
+    "https://recipe-finder-edda5dad7dbc.herokuapp.com",
 ]
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'django.contrib.sites',  # Required by allauth
-    
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.sites",  # Required by allauth
     # django-allauth
-    'allauth',
-    'allauth.account',
-    'allauth.socialaccount',
-    'allauth.socialaccount.providers.google',
-    
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     # Local apps
-    'home',
-    'auth.apps.AuthConfig',
-    'core.apps.CoreConfig'
+    "home",
+    "auth.apps.AuthConfig",
+    "core.apps.CoreConfig",
 ]
 
 SITE_ID = 1
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'allauth.account.middleware.AccountMiddleware',  # Required by allauth
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",  # Required by allauth
 ]
 
-ROOT_URLCONF = 'left-over-chef.urls'
+ROOT_URLCONF = "left-over-chef.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
@@ -97,20 +95,20 @@ TEMPLATES = [
 
 # Authentication backends
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',  # Default backend
-    'allauth.account.auth_backends.AuthenticationBackend',  # Allauth backend
+    "django.contrib.auth.backends.ModelBackend",  # Default backend
+    "allauth.account.auth_backends.AuthenticationBackend",  # Allauth backend
 ]
 
-WSGI_APPLICATION = 'left-over-chef.wsgi.application'
+WSGI_APPLICATION = "left-over-chef.wsgi.application"
 
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
 }
 
@@ -120,16 +118,16 @@ DATABASES = {
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -137,9 +135,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -149,25 +147,30 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATIC_URL = "static/"
+STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 STATICFILES_DIRS = [
-    BASE_DIR / 'static',
+    BASE_DIR / "static",
 ]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Trust proxy headers (ngrok) so Django builds https URLs correctly
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
 
 # Django-allauth settings
-ACCOUNT_LOGIN_METHODS = ['username', 'email']  # Allow login with username or email
-ACCOUNT_EMAIL_VERIFICATION = 'optional'  # Email verification is optional
-ACCOUNT_SIGNUP_FIELDS = ['email', 'username*', 'password1*', 'password2*']  # Required fields for signup
+ACCOUNT_LOGIN_METHODS = ["username", "email"]  # Allow login with username or email
+ACCOUNT_EMAIL_VERIFICATION = "optional"  # Email verification is optional
+ACCOUNT_SIGNUP_FIELDS = [
+    "email",
+    "username*",
+    "password1*",
+    "password2*",
+]  # Required fields for signup
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_UNIQUE_EMAIL = True
 
@@ -175,31 +178,37 @@ ACCOUNT_UNIQUE_EMAIL = True
 SOCIALACCOUNT_AUTO_SIGNUP = True  # Automatically create account on first Google login
 SOCIALACCOUNT_EMAIL_REQUIRED = False
 SOCIALACCOUNT_QUERY_EMAIL = True  # Request email from provider
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # Auto-login using email
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True  # Auto-connect social accounts
 
 # Redirect URLs after login/logout
-LOGIN_REDIRECT_URL = '/dashboard/pantry/'
-ACCOUNT_LOGOUT_REDIRECT_URL = '/auth/login/'
+LOGIN_REDIRECT_URL = "/dashboard/pantry/"
+ACCOUNT_LOGOUT_REDIRECT_URL = "/auth/login/"
 SOCIALACCOUNT_LOGIN_ON_GET = True  # Enable direct login on GET request
 
 # Google OAuth settings (You'll need to set these up in Google Cloud Console)
 SOCIALACCOUNT_PROVIDERS = {
-    'google': {
-        'SCOPE': [
-            'profile',
-            'email',
+    "google": {
+        "SCOPE": [
+            "profile",
+            "email",
         ],
-        'AUTH_PARAMS': {
-            'access_type': 'online',
+        "AUTH_PARAMS": {
+            "access_type": "online",
         },
     }
 }
 
+# Custom adapter to auto-generate username from email
+SOCIALACCOUNT_ADAPTER = "auth.adapters.MySocialAccountAdapter"
+
 # Activate Django-Heroku.
-# Use this code to avoid the psycopg2 / django-heroku error!  
+# Use this code to avoid the psycopg2 / django-heroku error!
 # Do NOT import django-heroku above!
 try:
-    if 'HEROKU' in os.environ:
+    if "HEROKU" in os.environ:
         import django_heroku
+
         django_heroku.settings(locals())
 except ImportError:
     found = False
