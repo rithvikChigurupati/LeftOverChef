@@ -1,9 +1,11 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 # Create your models here.
 
 
 class FoodEntry(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='food_entries')
     name = models.CharField(max_length=255)
     size = models.CharField(max_length=100)
     tags = models.JSONField(default=list, blank=True)
