@@ -5,11 +5,16 @@ from django.contrib.auth.models import User
 
 
 class FoodEntry(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='food_entries')
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="food_entries"
+    )
     name = models.CharField(max_length=255)
     size = models.CharField(max_length=100)
     tags = models.JSONField(default=list, blank=True)
     expire_date = models.DateTimeField()
+    image_url = models.URLField(
+        blank=True, null=True, help_text="URL of the uploaded image"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
