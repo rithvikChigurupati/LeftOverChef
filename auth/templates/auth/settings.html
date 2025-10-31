@@ -232,11 +232,19 @@ function toggleSwitch(element) {
     }
 }
 
+// function confirmDelete() {
+//     if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+//         // Here you would typically submit a form or make an AJAX request to delete the account
+//         alert('Account deletion functionality would be implemented here.');
+//     }
+    
+// }
+
 function confirmDelete() {
     if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-        // Here you would typically submit a form or make an AJAX request to delete the account
-        alert('Account deletion functionality would be implemented here.');
+        window.location.href = "{% url 'auth:delete_account' %}";
     }
 }
+
 </script>
 {% endblock %}

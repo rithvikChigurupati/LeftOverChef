@@ -4,7 +4,7 @@ from django.db import models
 
 class UserProfile(models.Model):
     """
-    User Profile model with Role field extending Django's built-in User
+    Extends Django's built-in User model with a custom Role field.
     """
 
     ROLE_CHOICES = [
@@ -31,8 +31,47 @@ class UserProfile(models.Model):
 
     @property
     def is_custom_admin(self):
-        """Check if user has custom admin role (not Django superuser)"""
+        """Check if user has custom admin role (not Django superuser)."""
         return self.role == "admin"
 
     class Meta:
         db_table = "auth_userprofile"
+
+
+class UserSettings(models.Model):
+    """
+    Stores user preferences and notification settings.
+    """
+
+    profile = models.OneToOneField(
+        UserProfile,
+        on_delete=models.CASCADE,
+        related_name="settings",
+    )
+
+    # Account info
+    full_name = models.CharField(max_length=100, blank=True)
+    cooking_skill = models.CharField(max_length=20, default="intermediate")
+    max_cooking_time = models.IntegerField(default=60)
+
+    # Preferences
+    vegetarian = models.BooleanField(default=False)
+    vegan = models.BooleanField(default=False)
+    gluten_free = models.BooleanField(default=False)
+    dairy_free = models.BooleanField(default=False)
+    nut_free = models.BooleanField(default=False)
+    nutritional_info = models.BooleanField(default=False)
+    sustainability = models.BooleanField(default=False)
+
+    # Notifications
+    expiration_reminders = models.BooleanField(default=True)
+    recipe_suggestions = models.BooleanField(default=True)
+    weekly_summary = models.BooleanField(default=False)
+    achievement_notifications = models.BooleanField(default=True)
+    reminder_time = models.CharField(max_length=20, default="morning")
+
+    def __str__(self):
+        return f"Settings for {self.profile.user.username}"
+
+    class Meta:
+        db_table = "auth_usersettings"
