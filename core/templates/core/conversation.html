@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Conversation - LeftOverChef{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/messaging.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="messaging-container">
+    <div class="conversation-wrapper">
+        <!-- Conversation Header -->
+        <div class="conversation-header-bar">
+            <a href="{% url 'core:messages_inbox' %}" class="back-button">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div class="conversation-info">
+                <div class="conversation-avatar">
+                    {% if is_group %}
+                        <i class="fas fa-users"></i>
+                    {% else %}
+                        {% if other_participants %}
+                            {{ other_participants.0.username|slice:":2"|upper }}
+                        {% else %}
+                            <i class="fas fa-user"></i>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                <div>
+                    <h2>
+                        {% if is_group %}
+                            {% if other_participants %}
+                                {{ other_participants|length }} participant{{ other_participants|length|pluralize }}
+                            {% else %}
+                                Group Chat
+                            {% endif %}
+                        {% else %}
+                            {% if other_participants %}
+                                {{ other_participants.0.username }}
+                            {% else %}
+                                Unknown User
+                            {% endif %}
+                        {% endif %}
+                    </h2>
+                    {% if is_group and other_participants %}
+                    <p class="conversation-subtitle">
+                        {% for participant in other_participants %}
+                            {{ participant.username }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                    {% elif not is_group and other_participants %}
+                    <p class="conversation-subtitle">Active now</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="messages-area" id="messagesArea">
+            {% for msg_data in messages_with_status %}
+            {% with message=msg_data.message %}
+            <div class="message {% if message.sender.id == user.id %}message-sent{% else %}message-received{% endif %}">
+                {% if message.sender.id != user.id %}
+                <div class="message-sender-avatar">
+                    {{ message.sender.username|slice:":2"|upper }}
+                </div>
+                {% endif %}
+                <div class="message-bubble">
+                    {% if message.sender.id != user.id %}
+                    <div class="message-sender-name">{{ message.sender.username }}</div>
+                    {% endif %}
+                    <div class="message-content">{{ message.content|linebreaks }}</div>
+                    <div class="message-time">
+                        {{ message.created_at|date:"g:i A" }}
+                        {% if message.sender.id == user.id and not is_group %}
+                            {% if msg_data.is_read_by_recipient %}
+                            <i class="fas fa-check-double read-icon"></i>
+                            {% else %}
+                            <i class="fas fa-check read-icon" style="opacity: 0.5;"></i>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endwith %}
+            {% empty %}
+            <div class="empty-conversation">
+                <p>No messages yet. Start the conversation!</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Message Input -->
+        <div class="message-input-area">
+            <form id="messageForm" class="message-form">
+                <input type="hidden" id="conversationId" value="{{ conversation_id }}">
+                <textarea 
+                    id="messageInput" 
+                    class="message-input" 
+                    placeholder="Type your message..."
+                    rows="1"
+                    maxlength="5000"
+                ></textarea>
+                <button type="submit" class="send-button" id="sendButton">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Auto-scroll to bottom on load
+    window.addEventListener('load', function() {
+        const messagesArea = document.getElementById('messagesArea');
+        if (messagesArea) {
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+    });
+
+    // Auto-resize textarea
+    const messageInput = document.getElementById('messageInput');
+    if (messageInput) {
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+    }
+
+    // Send message
+    const messageForm = document.getElementById('messageForm');
+    if (messageForm) {
+        messageForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const conversationId = document.getElementById('conversationId').value;
+            const messageInput = document.getElementById('messageInput');
+            const content = messageInput.value.trim();
+            const sendButton = document.getElementById('sendButton');
+            
+            if (!content) {
+                return;
+            }
+
+            // Disable button while sending
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            try {
+                const response = await fetch('{% url "core:send_message" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        conversation_id: conversationId,
+                        content: content
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Clear input and reset height
+                    messageInput.value = '';
+                    messageInput.style.height = 'auto';
+                    
+                    // Reload page to show new message
+                    window.location.reload();
+                } else {
+                    alert('Error sending message: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error sending message. Please try again.');
+            } finally {
+                sendButton.disabled = false;
+                sendButton.innerHTML = '<i class="fas fa-paper-plane"></i>';
+            }
+        });
+    }
+
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}
+

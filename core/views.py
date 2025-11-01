@@ -1,9 +1,12 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.utils import timezone
-from .models import FoodEntry
+from django.db.models import Q, Max
+from .models import FoodEntry, MessageEntry
 from .utils import upload_image_to_s3, delete_image_from_s3
 import json
 
@@ -13,6 +16,7 @@ def dashboard(request):
     return render(request, 'dashboard.html')
 
 @login_required
+@ensure_csrf_cookie
 def pantry(request):
     # Get search query
     search_query = request.GET.get('search', '')
@@ -160,3 +164,368 @@ def delete_ingredient(request, ingredient_id):
             'success': False,
             'error': str(e)
         }, status=400)
+
+
+# Messaging Views
+@login_required
+@ensure_csrf_cookie
+def messages_inbox(request):
+    """Display inbox with all conversations for the current user"""
+    user = request.user
+    
+    # Get all unique conversations for this user
+    user_messages = MessageEntry.get_user_messages(user)
+    
+    # Group by conversation_id and get the latest message for each
+    conversations = {}
+    for message in user_messages:
+        conv_id = message.conversation_id
+        if conv_id not in conversations:
+            conversations[conv_id] = {
+                'latest_message': message,
+                'is_group': message.is_group,
+                'unread_count': 0,
+                'other_participants': []
+            }
+        else:
+            if message.updated_at > conversations[conv_id]['latest_message'].updated_at:
+                conversations[conv_id]['latest_message'] = message
+    
+    # Get other participants and unread counts for each conversation
+    conversation_list = []
+    for conv_id, conv_data in conversations.items():
+        latest_msg = conv_data['latest_message']
+        
+        # Get all participants except current user
+        all_participants = list(latest_msg.participants.all())
+        other_participants = [p for p in all_participants if p.id != user.id]
+        conv_data['other_participants'] = other_participants
+        
+        # For group conversations, create a display name from participant usernames
+        if conv_data['is_group']:
+            participant_names = [p.username for p in other_participants]
+            if len(participant_names) > 3:
+                conv_data['display_name'] = ', '.join(participant_names[:3]) + f' +{len(participant_names) - 3} more'
+            else:
+                conv_data['display_name'] = ', '.join(participant_names) if participant_names else 'Group Chat'
+        else:
+            conv_data['display_name'] = other_participants[0].username if other_participants else 'Unknown User'
+        
+        # Count unread messages in this conversation (excluding messages sent by user)
+        unread_messages = MessageEntry.objects.filter(
+            conversation_id=conv_id,
+            participants=user
+        ).exclude(
+            is_read=user
+        ).exclude(
+            sender=user
+        )
+        conv_data['unread_count'] = unread_messages.count()
+        
+        conversation_list.append({
+            'conversation_id': conv_id,
+            'latest_message': latest_msg,
+            'is_group': conv_data['is_group'],
+            'other_participants': other_participants,
+            'display_name': conv_data['display_name'],
+            'unread_count': conv_data['unread_count'],
+        })
+    
+    # Sort by latest message timestamp (most recent first)
+    conversation_list.sort(key=lambda x: x['latest_message'].updated_at, reverse=True)
+    
+    # Get unread count for navbar badge
+    total_unread = MessageEntry.get_unread_count(user)
+    
+    context = {
+        'conversations': conversation_list,
+        'total_unread': total_unread,
+    }
+    
+    return render(request, 'core/messages_inbox.html', context)
+
+
+@login_required
+@ensure_csrf_cookie
+def conversation_view(request, conversation_id):
+    """Display messages in a specific conversation"""
+    user = request.user
+    
+    # Verify user is a participant
+    messages = MessageEntry.get_conversation(conversation_id)
+    user_messages = messages.filter(participants=user)
+    
+    if not user_messages.exists():
+        return redirect('core:messages_inbox')
+    
+    # Get all messages in this conversation, ordered by creation time
+    conversation_messages = messages.order_by('created_at')
+    
+    # Get participants
+    all_participants_list = []
+    if conversation_messages.exists():
+        first_message = conversation_messages.first()
+        all_participants = list(first_message.participants.all())
+        all_participants_list = all_participants
+        other_participants = [p for p in all_participants if p.id != user.id]
+        is_group = first_message.is_group
+    else:
+        other_participants = []
+        all_participants_list = []
+        is_group = False
+    
+    # Mark all messages in this conversation as read
+    for message in messages.exclude(sender=user):
+        message.mark_as_read(user)
+    
+    # Get unread count for navbar
+    total_unread = MessageEntry.get_unread_count(user)
+    
+    # Prepare messages with read status for template
+    messages_with_status = []
+    for msg in conversation_messages:
+        msg_data = {
+            'message': msg,
+            'is_read_by_recipient': False
+        }
+        if not is_group and msg.sender.id == user.id and other_participants:
+            # For direct messages, check if the other participant has read it
+            recipient = other_participants[0]
+            msg_data['is_read_by_recipient'] = msg.is_read_by(recipient)
+        messages_with_status.append(msg_data)
+    
+    context = {
+        'conversation_id': conversation_id,
+        'messages_with_status': messages_with_status,
+        'messages': conversation_messages,  # Keep for backward compatibility
+        'other_participants': other_participants,
+        'all_participants': all_participants_list,
+        'is_group': is_group,
+        'total_unread': total_unread,
+    }
+    
+    return render(request, 'core/conversation.html', context)
+
+
+@login_required
+@require_http_methods(["POST"])
+def send_message(request):
+    """Send a message in a conversation"""
+    try:
+        data = json.loads(request.body)
+        conversation_id = data.get('conversation_id')
+        content = data.get('content', '').strip()
+        
+        if not content:
+            return JsonResponse({
+                'success': False,
+                'error': 'Message content cannot be empty'
+            }, status=400)
+        
+        if len(content) > 5000:
+            return JsonResponse({
+                'success': False,
+                'error': 'Message is too long (max 5000 characters)'
+            }, status=400)
+        
+        # Check if conversation exists and user is a participant
+        if conversation_id:
+            existing_messages = MessageEntry.objects.filter(conversation_id=conversation_id)
+            if existing_messages.exists():
+                # Verify user is participant
+                user_messages = existing_messages.filter(participants=request.user)
+                if not user_messages.exists():
+                    return JsonResponse({
+                        'success': False,
+                        'error': 'You are not a participant in this conversation'
+                    }, status=403)
+                
+                # Get conversation details
+                first_msg = existing_messages.first()
+                is_group = first_msg.is_group
+                
+                # Create new message in existing conversation
+                message = MessageEntry.objects.create(
+                    sender=request.user,
+                    content=content,
+                    conversation_id=conversation_id,
+                    is_group=is_group
+                )
+                message.participants.set(first_msg.participants.all())
+                
+                return JsonResponse({
+                    'success': True,
+                    'message_id': message.id,
+                    'content': message.content,
+                    'sender': message.sender.username,
+                    'created_at': message.created_at.isoformat(),
+                })
+        
+        return JsonResponse({
+            'success': False,
+            'error': 'Invalid conversation'
+        }, status=400)
+        
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=400)
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_conversation(request):
+    """Create a new conversation with another user"""
+    try:
+        data = json.loads(request.body)
+        recipient_id = data.get('recipient_id')
+        content = data.get('content', '').strip()
+        
+        if not recipient_id:
+            return JsonResponse({
+                'success': False,
+                'error': 'Recipient is required'
+            }, status=400)
+        
+        # Convert recipient_id to integer if it's a string
+        try:
+            recipient_id = int(recipient_id)
+        except (ValueError, TypeError):
+            return JsonResponse({
+                'success': False,
+                'error': 'Invalid recipient ID'
+            }, status=400)
+        
+        if not content:
+            return JsonResponse({
+                'success': False,
+                'error': 'Message content cannot be empty'
+            }, status=400)
+        
+        recipient = get_object_or_404(User, id=recipient_id)
+        
+        if recipient.id == request.user.id:
+            return JsonResponse({
+                'success': False,
+                'error': 'Cannot create conversation with yourself'
+            }, status=400)
+        
+        # Create direct message
+        message = MessageEntry.create_direct_message(
+            sender=request.user,
+            recipient=recipient,
+            content=content
+        )
+        
+        return JsonResponse({
+            'success': True,
+            'conversation_id': message.conversation_id,
+            'message_id': message.id,
+        })
+        
+    except json.JSONDecodeError as e:
+        return JsonResponse({
+            'success': False,
+            'error': 'Invalid JSON data: ' + str(e)
+        }, status=400)
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=400)
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_group_conversation(request):
+    """Create a new group conversation with multiple users"""
+    try:
+        data = json.loads(request.body)
+        participant_ids = data.get('participant_ids', [])
+        content = data.get('content', '').strip()
+        
+        if not participant_ids or len(participant_ids) == 0:
+            return JsonResponse({
+                'success': False,
+                'error': 'At least one participant is required'
+            }, status=400)
+        
+        if not content:
+            return JsonResponse({
+                'success': False,
+                'error': 'Message content cannot be empty'
+            }, status=400)
+        
+        # Convert participant_ids to integers and remove duplicates
+        try:
+            participant_ids = [int(pid) for pid in participant_ids]
+            participant_ids = list(set(participant_ids))  # Remove duplicates
+        except (ValueError, TypeError):
+            return JsonResponse({
+                'success': False,
+                'error': 'Invalid participant IDs'
+            }, status=400)
+        
+        # Remove current user from list if present
+        participant_ids = [pid for pid in participant_ids if pid != request.user.id]
+        
+        if len(participant_ids) == 0:
+            return JsonResponse({
+                'success': False,
+                'error': 'You must select at least one other participant'
+            }, status=400)
+        
+        # Get user objects
+        participants = User.objects.filter(id__in=participant_ids)
+        if participants.count() != len(participant_ids):
+            return JsonResponse({
+                'success': False,
+                'error': 'One or more participants not found'
+            }, status=400)
+        
+        # Create group message
+        message = MessageEntry.create_group_message(
+            sender=request.user,
+            participant_list=list(participants),
+            content=content
+        )
+        
+        return JsonResponse({
+            'success': True,
+            'conversation_id': message.conversation_id,
+            'message_id': message.id,
+        })
+        
+    except json.JSONDecodeError as e:
+        return JsonResponse({
+            'success': False,
+            'error': 'Invalid JSON data: ' + str(e)
+        }, status=400)
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=400)
+
+
+@login_required
+@ensure_csrf_cookie
+def new_message(request):
+    """Page to start a new conversation"""
+    # Get all users except current user
+    all_users = User.objects.exclude(id=request.user.id).order_by('username')
+    
+    # Get unread count for navbar
+    total_unread = MessageEntry.get_unread_count(request.user)
+    
+    context = {
+        'users': all_users,
+        'total_unread': total_unread,
+    }
+    
+    return render(request, 'core/new_message.html', context)
