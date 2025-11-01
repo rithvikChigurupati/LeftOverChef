@@ -20,6 +20,13 @@
                     <i class="fas fa-book"></i>
                     <span>Recipes</span>
                 </a>
+                <a href="{% url 'core:messages_inbox' %}" class="nav-link {% if 'messages' in request.resolver_match.url_name %}active{% endif %}" style="position: relative;">
+                    <i class="fas fa-envelope"></i>
+                    <span>Messages</span>
+                    {% if unread_message_count > 0 %}
+                    <span class="nav-badge">{{ unread_message_count }}</span>
+                    {% endif %}
+                </a>
                 <a href="{% url 'auth:profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
                     <i class="fas fa-user"></i>
                     <span>Profile</span>

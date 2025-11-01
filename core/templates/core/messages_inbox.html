@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Messages - LeftOverChef{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/messaging.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="messaging-container">
+    <div class="container" style="max-width: 1200px; padding: 2rem 20px;">
+        <!-- Header -->
+        <div class="messages-header">
+            <div>
+                <h1><i class="fas fa-envelope"></i> Messages</h1>
+                <p>Connect with other chefs and coordinate recipe sharing</p>
+            </div>
+            <a href="{% url 'core:new_message' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Message
+            </a>
+        </div>
+
+        <!-- Messages List -->
+        <div class="messages-wrapper">
+            {% if conversations %}
+            <div class="conversations-list">
+                {% for conv in conversations %}
+                <a href="{% url 'core:conversation' conv.conversation_id %}" class="conversation-item {% if conv.unread_count > 0 %}unread{% endif %}">
+                    <div class="conversation-avatar">
+                        {% if conv.is_group %}
+                            <i class="fas fa-users"></i>
+                        {% else %}
+                            {% if conv.other_participants %}
+                                {{ conv.other_participants.0.username|slice:":2"|upper }}
+                            {% else %}
+                                <i class="fas fa-user"></i>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <div class="conversation-content">
+                        <div class="conversation-header">
+                            <h3>
+                                {% if conv.is_group %}
+                                    Group Chat
+                                {% else %}
+                                    {% if conv.other_participants %}
+                                        {{ conv.other_participants.0.username }}
+                                    {% else %}
+                                        Unknown User
+                                    {% endif %}
+                                {% endif %}
+                            </h3>
+                            <span class="conversation-time">
+                                {{ conv.latest_message.created_at|timesince }} ago
+                            </span>
+                        </div>
+                        <div class="conversation-preview">
+                            <p>
+                                <strong>{{ conv.latest_message.sender.username }}:</strong>
+                                {{ conv.latest_message.content|truncatewords:20 }}
+                            </p>
+                            {% if conv.unread_count > 0 %}
+                            <span class="unread-badge">{{ conv.unread_count }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <h2>No messages yet</h2>
+                <p>Start a conversation with other chefs to share recipes and coordinate meetups</p>
+                <a href="{% url 'core:new_message' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Start a Conversation
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

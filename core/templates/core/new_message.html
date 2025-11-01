@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}New Message - LeftOverChef{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/messaging.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="messaging-container">
+    <div class="container" style="max-width: 800px; padding: 2rem 20px;">
+        <!-- Header -->
+        <div class="messages-header">
+            <div>
+                <a href="{% url 'core:messages_inbox' %}" class="back-button">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h1 style="display: inline-block; margin-left: 1rem;">New Message</h1>
+                <p>Start a conversation with another chef</p>
+            </div>
+        </div>
+
+        <!-- User Selection and Message Form -->
+        <div class="new-message-form">
+            <form id="newMessageForm">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="recipientSelect">Select Recipient</label>
+                    <select id="recipientSelect" class="form-control" required>
+                        <option value="">Choose a user...</option>
+                        {% for user_obj in users %}
+                        <option value="{{ user_obj.id }}">{{ user_obj.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="messageContent">Message</label>
+                    <textarea 
+                        id="messageContent" 
+                        class="form-control message-textarea" 
+                        placeholder="Type your message..."
+                        rows="6"
+                        maxlength="5000"
+                        required
+                    ></textarea>
+                    <small class="text-muted">
+                        <span id="charCount">0</span> / 5000 characters
+                    </small>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{% url 'core:messages_inbox' %}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="sendButton">
+                        <i class="fas fa-paper-plane"></i> Send Message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Character count
+    const messageContent = document.getElementById('messageContent');
+    const charCount = document.getElementById('charCount');
+    
+    if (messageContent && charCount) {
+        messageContent.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+    }
+
+    // Handle form submission
+    const newMessageForm = document.getElementById('newMessageForm');
+    if (newMessageForm) {
+        newMessageForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const recipientId = document.getElementById('recipientSelect').value;
+            const content = messageContent.value.trim();
+            const sendButton = document.getElementById('sendButton');
+            
+            if (!recipientId || !content) {
+                alert('Please select a recipient and enter a message.');
+                return;
+            }
+
+            // Disable button while sending
+            sendButton.disabled = true;
+            sendButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+            // Get CSRF token - try hidden input first (most reliable), then cookie
+            let csrftoken = null;
+            
+            // Method 1: Try hidden input from {% csrf_token %} tag
+            const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            if (csrfInput && csrfInput.value) {
+                csrftoken = csrfInput.value;
+                console.log('Using CSRF token from hidden input');
+            } else {
+                // Method 2: Try cookie
+                csrftoken = getCookie('csrftoken');
+                if (csrftoken) {
+                    console.log('Using CSRF token from cookie');
+                }
+            }
+            
+            if (!csrftoken) {
+                console.error('CSRF token not found!');
+                console.log('Available cookies:', document.cookie);
+                console.log('CSRF input element:', csrfInput);
+                alert('CSRF token not found. Please refresh the page and try again.');
+                sendButton.disabled = false;
+                sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                return;
+            }
+            
+            console.log('CSRF token value (first 20 chars):', csrftoken.substring(0, 20) + '...');
+
+            try {
+                const response = await fetch('{% url "core:create_conversation" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({
+                        recipient_id: parseInt(recipientId),
+                        content: content
+                    })
+                });
+
+                // Get response text first (before checking status)
+                const responseText = await response.text();
+                const contentType = response.headers.get('content-type') || '';
+
+                // Check if response is HTML (CSRF error or other error page)
+                if (responseText.trim().startsWith('<!DOCTYPE') || responseText.trim().startsWith('<!doctype')) {
+                    console.error('Server returned HTML instead of JSON:', response.status);
+                    console.error('Response preview:', responseText.substring(0, 200));
+                    
+                    if (responseText.includes('CSRF') || responseText.includes('csrf') || responseText.includes('Forbidden')) {
+                        alert('CSRF verification failed. Please:\n1. Make sure you\'re logged in\n2. Refresh this page\n3. Try sending the message again');
+                    } else {
+                        alert('Server error: Received HTML response instead of JSON. Status: ' + response.status);
+                    }
+                    sendButton.disabled = false;
+                    sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                    return;
+                }
+
+                // Check if response is ok
+                if (!response.ok) {
+                    console.error('Server error:', response.status, responseText);
+                    // Try to parse as JSON
+                    try {
+                        const errorData = JSON.parse(responseText);
+                        alert('Error creating conversation: ' + (errorData.error || 'Unknown error'));
+                    } catch {
+                        alert('Error creating conversation. Server returned status: ' + response.status);
+                    }
+                    sendButton.disabled = false;
+                    sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                    return;
+                }
+
+                // Parse JSON response
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (e) {
+                    console.error('Failed to parse JSON:', e);
+                    console.error('Response was:', responseText.substring(0, 200));
+                    alert('Server returned invalid JSON. Please try again.');
+                    sendButton.disabled = false;
+                    sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                    return;
+                }
+                
+                if (data.success) {
+                    // Redirect to conversation
+                    window.location.href = '/dashboard/messages/' + data.conversation_id + '/';
+                } else {
+                    alert('Error creating conversation: ' + (data.error || 'Unknown error'));
+                    sendButton.disabled = false;
+                    sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                let errorMessage = 'Error creating conversation. ';
+                if (error.message.includes('JSON')) {
+                    errorMessage += 'Server returned an unexpected response. This might be a CSRF token issue. Please refresh the page and try again.';
+                } else {
+                    errorMessage += error.message + '. Please try again.';
+                }
+                alert(errorMessage);
+                sendButton.disabled = false;
+                sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+            }
+        });
+    }
+
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+</script>
+{% endblock %}
+

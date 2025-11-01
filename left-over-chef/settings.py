@@ -45,6 +45,8 @@ ALLOWED_HOSTS = [
 CSRF_TRUSTED_ORIGINS = [
     "https://immiscibly-unelidible-ardis.ngrok-free.dev",
     "https://recipe-finder-edda5dad7dbc.herokuapp.com",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
 ]
 
 
@@ -96,6 +98,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.context_processors.unread_message_count",
             ],
         },
     },
