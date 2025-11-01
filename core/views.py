@@ -201,6 +201,16 @@ def messages_inbox(request):
         other_participants = [p for p in all_participants if p.id != user.id]
         conv_data['other_participants'] = other_participants
         
+        # For group conversations, create a display name from participant usernames
+        if conv_data['is_group']:
+            participant_names = [p.username for p in other_participants]
+            if len(participant_names) > 3:
+                conv_data['display_name'] = ', '.join(participant_names[:3]) + f' +{len(participant_names) - 3} more'
+            else:
+                conv_data['display_name'] = ', '.join(participant_names) if participant_names else 'Group Chat'
+        else:
+            conv_data['display_name'] = other_participants[0].username if other_participants else 'Unknown User'
+        
         # Count unread messages in this conversation (excluding messages sent by user)
         unread_messages = MessageEntry.objects.filter(
             conversation_id=conv_id,
@@ -217,6 +227,7 @@ def messages_inbox(request):
             'latest_message': latest_msg,
             'is_group': conv_data['is_group'],
             'other_participants': other_participants,
+            'display_name': conv_data['display_name'],
             'unread_count': conv_data['unread_count'],
         })
     
@@ -251,13 +262,16 @@ def conversation_view(request, conversation_id):
     conversation_messages = messages.order_by('created_at')
     
     # Get participants
+    all_participants_list = []
     if conversation_messages.exists():
         first_message = conversation_messages.first()
         all_participants = list(first_message.participants.all())
+        all_participants_list = all_participants
         other_participants = [p for p in all_participants if p.id != user.id]
         is_group = first_message.is_group
     else:
         other_participants = []
+        all_participants_list = []
         is_group = False
     
     # Mark all messages in this conversation as read
@@ -285,6 +299,7 @@ def conversation_view(request, conversation_id):
         'messages_with_status': messages_with_status,
         'messages': conversation_messages,  # Keep for backward compatibility
         'other_participants': other_participants,
+        'all_participants': all_participants_list,
         'is_group': is_group,
         'total_unread': total_unread,
     }
@@ -400,6 +415,81 @@ def create_conversation(request):
         message = MessageEntry.create_direct_message(
             sender=request.user,
             recipient=recipient,
+            content=content
+        )
+        
+        return JsonResponse({
+            'success': True,
+            'conversation_id': message.conversation_id,
+            'message_id': message.id,
+        })
+        
+    except json.JSONDecodeError as e:
+        return JsonResponse({
+            'success': False,
+            'error': 'Invalid JSON data: ' + str(e)
+        }, status=400)
+    except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=400)
+
+
+@login_required
+@require_http_methods(["POST"])
+def create_group_conversation(request):
+    """Create a new group conversation with multiple users"""
+    try:
+        data = json.loads(request.body)
+        participant_ids = data.get('participant_ids', [])
+        content = data.get('content', '').strip()
+        
+        if not participant_ids or len(participant_ids) == 0:
+            return JsonResponse({
+                'success': False,
+                'error': 'At least one participant is required'
+            }, status=400)
+        
+        if not content:
+            return JsonResponse({
+                'success': False,
+                'error': 'Message content cannot be empty'
+            }, status=400)
+        
+        # Convert participant_ids to integers and remove duplicates
+        try:
+            participant_ids = [int(pid) for pid in participant_ids]
+            participant_ids = list(set(participant_ids))  # Remove duplicates
+        except (ValueError, TypeError):
+            return JsonResponse({
+                'success': False,
+                'error': 'Invalid participant IDs'
+            }, status=400)
+        
+        # Remove current user from list if present
+        participant_ids = [pid for pid in participant_ids if pid != request.user.id]
+        
+        if len(participant_ids) == 0:
+            return JsonResponse({
+                'success': False,
+                'error': 'You must select at least one other participant'
+            }, status=400)
+        
+        # Get user objects
+        participants = User.objects.filter(id__in=participant_ids)
+        if participants.count() != len(participant_ids):
+            return JsonResponse({
+                'success': False,
+                'error': 'One or more participants not found'
+            }, status=400)
+        
+        # Create group message
+        message = MessageEntry.create_group_message(
+            sender=request.user,
+            participant_list=list(participants),
             content=content
         )
         

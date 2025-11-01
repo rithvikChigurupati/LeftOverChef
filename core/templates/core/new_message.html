@@ -17,7 +17,7 @@
                     <i class="fas fa-arrow-left"></i>
                 </a>
                 <h1 style="display: inline-block; margin-left: 1rem;">New Message</h1>
-                <p>Start a conversation with another chef</p>
+                <p>Start a conversation or create a group chat</p>
             </div>
         </div>
 
@@ -26,13 +26,25 @@
             <form id="newMessageForm">
                 {% csrf_token %}
                 <div class="form-group">
-                    <label for="recipientSelect">Select Recipient</label>
-                    <select id="recipientSelect" class="form-control" required>
-                        <option value="">Choose a user...</option>
-                        {% for user_obj in users %}
-                        <option value="{{ user_obj.id }}">{{ user_obj.username }}</option>
-                        {% endfor %}
-                    </select>
+                    <label for="userSearch">Search and Select Users</label>
+                    <div class="user-select-container">
+                        <div class="search-input-wrapper">
+                            <div class="selected-users-inline" id="selectedUsersContainer">
+                                <!-- Selected users will appear here as tags inside the input -->
+                            </div>
+                            <input 
+                                type="text" 
+                                id="userSearch" 
+                                class="user-search-input" 
+                                placeholder="Search users... (select multiple for group chat)"
+                                autocomplete="off"
+                            />
+                        </div>
+                        <div class="user-search-results" id="userSearchResults" style="display: none;">
+                            <!-- Search results will appear here -->
+                        </div>
+                    </div>
+                    <small class="text-muted">Select one user for a direct message, or multiple users for a group conversation</small>
                 </div>
 
                 <div class="form-group">
@@ -62,6 +74,135 @@
 </div>
 
 <script>
+    // All available users from the server
+    const allUsers = [
+        {% for user_obj in users %}
+        {id: {{ user_obj.id }}, username: "{{ user_obj.username }}"}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    // Selected users
+    const selectedUsers = [];
+
+    const userSearchInput = document.getElementById('userSearch');
+    const userSearchResults = document.getElementById('userSearchResults');
+    const selectedUsersContainer = document.getElementById('selectedUsersContainer');
+
+    // Filter and display search results
+    function filterUsers(query) {
+        const queryLower = query ? query.toLowerCase().trim() : '';
+        let filtered;
+
+        if (!queryLower) {
+            // Show all users (excluding already selected ones)
+            filtered = allUsers.filter(user => 
+                !selectedUsers.find(su => su.id === user.id)
+            );
+        } else {
+            // Filter by search query
+            filtered = allUsers.filter(user => 
+                user.username.toLowerCase().includes(queryLower) && 
+                !selectedUsers.find(su => su.id === user.id)
+            );
+        }
+
+        if (filtered.length === 0) {
+            if (queryLower) {
+                userSearchResults.innerHTML = '<div class="search-result-item empty-result">No users found matching "' + query + '"</div>';
+            } else {
+                userSearchResults.innerHTML = '<div class="search-result-item empty-result">All users are already selected</div>';
+            }
+            userSearchResults.style.display = 'block';
+            return;
+        }
+
+        userSearchResults.innerHTML = filtered.map(user => `
+            <div class="search-result-item" data-user-id="${user.id}" data-username="${user.username}">
+                <i class="fas fa-user-circle"></i>
+                <span>${user.username}</span>
+            </div>
+        `).join('');
+
+        // Add click handlers to search results
+        userSearchResults.querySelectorAll('.search-result-item').forEach(item => {
+            if (item.classList.contains('empty-result')) return;
+            
+            item.addEventListener('click', function() {
+                const userId = parseInt(this.dataset.userId);
+                const username = this.dataset.username;
+                addUser(userId, username);
+                userSearchInput.value = '';
+                filterUsers(''); // Refresh to show all users again
+            });
+        });
+
+        userSearchResults.style.display = 'block';
+    }
+
+    // Add user to selected list
+    function addUser(userId, username) {
+        if (selectedUsers.find(u => u.id === userId)) {
+            return; // Already selected
+        }
+
+        selectedUsers.push({id: userId, username: username});
+        updateSelectedUsersDisplay();
+    }
+
+    // Remove user from selected list
+    function removeUser(userId) {
+        const index = selectedUsers.findIndex(u => u.id === userId);
+        if (index > -1) {
+            selectedUsers.splice(index, 1);
+            updateSelectedUsersDisplay();
+        }
+    }
+
+    // Update the display of selected users
+    function updateSelectedUsersDisplay() {
+        selectedUsersContainer.innerHTML = selectedUsers.map(user => `
+            <span class="selected-user-tag">
+                ${user.username}
+                <button type="button" class="remove-user-btn" data-user-id="${user.id}" aria-label="Remove ${user.username}">×</button>
+            </span>
+        `).join('');
+
+        // Add remove handlers
+        selectedUsersContainer.querySelectorAll('.remove-user-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const userId = parseInt(this.dataset.userId);
+                removeUser(userId);
+                userSearchInput.focus();
+            });
+        });
+    }
+
+    // Search input event handlers
+    if (userSearchInput) {
+        userSearchInput.addEventListener('input', function() {
+            filterUsers(this.value);
+        });
+
+        userSearchInput.addEventListener('focus', function() {
+            filterUsers(this.value); // Show all users or filtered results
+        });
+
+        // Show all users when page loads if search is focused or empty
+        if (userSearchInput.value === '') {
+            // Don't show on initial load, only when user interacts
+        }
+
+        // Close search results when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!userSearchInput.contains(e.target) && 
+                !userSearchResults.contains(e.target) &&
+                !selectedUsersContainer.contains(e.target)) {
+                userSearchResults.style.display = 'none';
+            }
+        });
+    }
+
     // Character count
     const messageContent = document.getElementById('messageContent');
     const charCount = document.getElementById('charCount');
@@ -78,14 +219,23 @@
         newMessageForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
-            const recipientId = document.getElementById('recipientSelect').value;
             const content = messageContent.value.trim();
             const sendButton = document.getElementById('sendButton');
             
-            if (!recipientId || !content) {
-                alert('Please select a recipient and enter a message.');
+            // Validate
+            if (selectedUsers.length === 0) {
+                alert('Please select at least one user to message.');
                 return;
             }
+
+            if (!content) {
+                alert('Please enter a message.');
+                return;
+            }
+
+            // Determine if it's a group or direct message
+            const participantIds = selectedUsers.map(u => u.id);
+            const isGroup = participantIds.length > 1;
 
             // Disable button while sending
             sendButton.disabled = true;
@@ -120,16 +270,29 @@
             console.log('CSRF token value (first 20 chars):', csrftoken.substring(0, 20) + '...');
 
             try {
-                const response = await fetch('{% url "core:create_conversation" %}', {
+                // Determine which endpoint to use based on number of participants
+                let url, body;
+                if (isGroup) {
+                    url = '{% url "core:create_group_conversation" %}';
+                    body = JSON.stringify({
+                        participant_ids: participantIds,
+                        content: content
+                    });
+                } else {
+                    url = '{% url "core:create_conversation" %}';
+                    body = JSON.stringify({
+                        recipient_id: participantIds[0],
+                        content: content
+                    });
+                }
+
+                const response = await fetch(url, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': csrftoken
                     },
-                    body: JSON.stringify({
-                        recipient_id: parseInt(recipientId),
-                        content: content
-                    })
+                    body: body
                 });
 
                 // Get response text first (before checking status)

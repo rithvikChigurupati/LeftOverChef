@@ -30,7 +30,11 @@
                 <div>
                     <h2>
                         {% if is_group %}
-                            Group Chat
+                            {% if other_participants %}
+                                {{ other_participants|length }} participant{{ other_participants|length|pluralize }}
+                            {% else %}
+                                Group Chat
+                            {% endif %}
                         {% else %}
                             {% if other_participants %}
                                 {{ other_participants.0.username }}
@@ -39,7 +43,13 @@
                             {% endif %}
                         {% endif %}
                     </h2>
-                    {% if not is_group and other_participants %}
+                    {% if is_group and other_participants %}
+                    <p class="conversation-subtitle">
+                        {% for participant in other_participants %}
+                            {{ participant.username }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                    {% elif not is_group and other_participants %}
                     <p class="conversation-subtitle">Active now</p>
                     {% endif %}
                 </div>

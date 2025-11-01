@@ -13,5 +13,6 @@ urlpatterns = [
     path('messages/new/', views.new_message, name='new_message'),
     path('messages/send/', views.send_message, name='send_message'),
     path('messages/create/', views.create_conversation, name='create_conversation'),
+    path('messages/create-group/', views.create_group_conversation, name='create_group_conversation'),
     path('messages/<str:conversation_id>/', views.conversation_view, name='conversation'),
 ]

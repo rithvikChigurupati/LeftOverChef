@@ -42,7 +42,7 @@
                         <div class="conversation-header">
                             <h3>
                                 {% if conv.is_group %}
-                                    Group Chat
+                                    {{ conv.display_name }}
                                 {% else %}
                                     {% if conv.other_participants %}
                                         {{ conv.other_participants.0.username }}
