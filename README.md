@@ -29,10 +29,17 @@
 │   ├── urls.py
 │   └── wsgi.py
 ├── templates/               # Shared templates
-│   └── base.html           # Base template with common HTML structure
+│   ├── base.html           # Base template with common HTML structure
+│   ├── auth_base.html      # Base template for authentication pages
+│   └── includes/
+│       └── navbar.html     # Navigation bar component
 ├── static/                  # Shared static files
-│   └── css/
-│       └── main.css        # Unified stylesheet for all pages
+│   ├── css/
+│   │   ├── main.css        # Unified stylesheet for all pages
+│   │   ├── admin-panel.css
+│   │   └── profile-settings.css
+│   └── images/
+│       └── recipes/        # Recipe images
 ├── home/                    # Landing page app
 │   ├── __init__.py
 │   ├── admin.py
@@ -53,17 +60,43 @@
 │   ├── tests.py
 │   ├── urls.py
 │   ├── views.py
+│   ├── adapters.py
 │   ├── migrations/
-│   ├── management/
-│   │   └── commands/
 │   └── templates/
 │       └── auth/
 │           ├── login.html
+│           ├── register.html
 │           ├── profile.html
-│           └── register.html
+│           └── settings.html
+├── core/                    # Core app with pantry functionality
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   ├── views.py
+│   ├── utils.py
+│   ├── migrations/
+│   ├── management/
+│   │   └── commands/
+│   │       └── create_superuser.py
+│   └── templates/
+│       └── pantry.html
+├── admin_panel/             # Admin panel app
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   ├── views.py
+│   ├── migrations/
+│   └── templates/
+│       └── admin_panel/
+│           └── dashboard.html
 ├── staticfiles/             # Collected static files (Django collects here)
-│   └── admin/
-├── venv/                    # Virtual environment
+└── venv/                    # Virtual environment
 ```
 
 # Style guides
@@ -84,16 +117,28 @@
 ## Apps
 
 - **home**: Landing page and public-facing content
-- **auth**: User authentication (login, register, profile)
+- **auth**: User authentication (login, register, profile, settings)
+- **core**: Core app with pantry and food entry functionality
+- **admin_panel**: Admin panel for managing application data
 
 ## Templates
 
-- **Base Template**: `templates/base.html` - shared HTML structure with Bootstrap, FontAwesome, and main.css
-- **App Templates**: Each app has its own templates folder following Django conventions
+- **Base Templates**:
+  - `templates/base.html` - shared HTML structure with Bootstrap, FontAwesome, and main.css
+  - `templates/auth_base.html` - base template for authentication pages
+- **Navigation**: `templates/includes/navbar.html` - reusable navigation bar component
+- **App Templates**: Each app has its own templates folder:
+  - `home/templates/home/landing.html` - landing page
+  - `auth/templates/auth/login.html, register.html, profile.html, settings.html`
+  - `core/templates/pantry.html` - pantry interface
+  - `admin_panel/templates/admin_panel/dashboard.html` - admin dashboard
 
 ## Styling
 
-- **Unified CSS**: All styles consolidated in `static/css/main.css`
+- **CSS Files**:
+  - `static/css/main.css` - unified stylesheet for all pages
+  - `static/css/admin-panel.css` - admin panel specific styles
+  - `static/css/profile-settings.css` - profile and settings specific styles
 - **Bootstrap 5**: Used for responsive layout and components
 - **FontAwesome 6**: Used for icons throughout the site
 - **Color Scheme**: Primary green (#354f1f) for brand consistency
