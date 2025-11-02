@@ -35,10 +35,27 @@ class UserProfileAdmin(admin.ModelAdmin):
     Admin for UserProfile model
     """
 
-    list_display = ("user", "role", "is_custom_admin")
-    list_filter = ("role",)
+    list_display = ("user", "role", "image_visibility", "has_profile_image", "is_custom_admin")
+    list_filter = ("role", "image_visibility")
     search_fields = ("user__username", "user__email", "role")
-    readonly_fields = ("user",)
+    readonly_fields = ("user", "profile_image_preview")
+
+    def has_profile_image(self, obj):
+        """Check if user has a profile image"""
+        return bool(obj.profile_image_url)
+    has_profile_image.boolean = True
+    has_profile_image.short_description = "Has Image"
+
+    def profile_image_preview(self, obj):
+        """Display profile image preview in admin"""
+        if obj.profile_image_url:
+            from django.utils.html import format_html
+            return format_html(
+                '<img src="{}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;" />',
+                obj.profile_image_url
+            )
+        return "No image"
+    profile_image_preview.short_description = "Image Preview"
 
     def get_readonly_fields(self, request, obj=None):
         if obj:  # editing an existing object
