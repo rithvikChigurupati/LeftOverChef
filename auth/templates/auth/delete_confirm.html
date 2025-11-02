@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Delete Account - LeftOverChef{% endblock %}
+{% block content %}
+<div class="delete-container">
+    <h2>Delete Your Account</h2>
+    <p>This action <strong>cannot</strong> be undone. All your data will be permanently deleted.</p>
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Yes, Delete My Account</button>
+        <a href="{% url 'auth:settings' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

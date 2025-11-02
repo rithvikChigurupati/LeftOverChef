@@ -3,8 +3,11 @@ from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from .models import UserProfile
+from .models import UserProfile, UserSettings
+from core.utils import upload_image_to_s3, delete_image_from_s3
 
+
+# ---------- AUTHENTICATION VIEWS ---------- #
 
 def login_view(request):
     if request.method == "POST":
@@ -14,9 +17,7 @@ def login_view(request):
         if username and password:
             user = authenticate(request, username=username, password=password)
             if user is not None:
-                login(
-                    request, user, backend="django.contrib.auth.backends.ModelBackend"
-                )
+                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
                 messages.success(request, "Successfully logged in!")
                 return redirect("core:pantry")
             else:
@@ -44,8 +45,6 @@ def register_view(request):
             messages.error(request, "Passwords do not match.")
             return render(request, "auth/register.html")
 
-        print(User.objects.all())
-
         if User.objects.filter(username=username).exists():
             messages.error(request, "Username already exists.")
             return render(request, "auth/register.html")
@@ -54,12 +53,9 @@ def register_view(request):
             messages.error(request, "Email already exists.")
             return render(request, "auth/register.html")
 
-        user = User.objects.create_user(
-            username=username, email=email, password=password
-        )
-
-        # Create UserProfile for the new user
-        UserProfile.objects.create(user=user, role="user")
+        user = User.objects.create_user(username=username, email=email, password=password)
+        profile = UserProfile.objects.create(user=user, role="user")
+        UserSettings.objects.create(profile=profile)  # Initialize settings
 
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, "Account created successfully!")
@@ -68,15 +64,128 @@ def register_view(request):
     return render(request, "auth/register.html")
 
 
+# ---------- PROFILE & SETTINGS ---------- #
+
 @login_required
-def profile_view(request):
-    return render(request, 'auth/profile.html', {'user': request.user})
+def profile_view(request, user_id=None):
+    """
+    Display user profile.
+    If user_id is provided, show that user's profile (respecting visibility settings).
+    Otherwise, show the logged-in user's own profile.
+    """
+    if user_id:
+        # Viewing another user's profile
+        try:
+            viewed_user = User.objects.get(id=user_id)
+            is_own_profile = False
+        except User.DoesNotExist:
+            messages.error(request, "User not found.")
+            return redirect("core:pantry")
+    else:
+        # Viewing own profile
+        viewed_user = request.user
+        is_own_profile = True
+
+    # Determine if profile image should be shown
+    show_profile_image = True
+    if hasattr(viewed_user, "profile") and viewed_user.profile.profile_image_url:
+        # If private and not own profile, hide image
+        if viewed_user.profile.image_visibility == "private" and not is_own_profile:
+            show_profile_image = False
+
+    context = {
+        "user": viewed_user,
+        "is_own_profile": is_own_profile,
+        "show_profile_image": show_profile_image,
+    }
+
+    return render(request, "auth/profile.html", context)
+
 
 @login_required
 def settings_view(request):
-    if request.method == 'POST':
-        # Handle form submissions here
-        messages.success(request, 'Settings updated successfully!')
-        return redirect('auth:settings')
-    
-    return render(request, 'auth/settings.html', {'user': request.user})
+    profile = request.user.profile
+    settings, _ = UserSettings.objects.get_or_create(profile=profile)
+
+    if request.method == "POST":
+        # --- Profile Image Upload ---
+        if "profile_image" in request.FILES:
+            image_file = request.FILES["profile_image"]
+            # Delete old image if exists
+            if profile.profile_image_url:
+                delete_image_from_s3(profile.profile_image_url)
+            # Upload new image
+            image_url = upload_image_to_s3(image_file, folder="profile-images")
+            if image_url:
+                profile.profile_image_url = image_url
+                messages.success(request, "Profile image updated successfully!")
+            else:
+                messages.error(request, "Failed to upload profile image.")
+
+        # --- Profile Image Visibility ---
+        profile.image_visibility = request.POST.get("image_visibility", "public")
+        profile.save()
+
+        # --- Account Info ---
+        settings.full_name = request.POST.get("full_name", "")
+        request.user.email = request.POST.get("email", request.user.email)
+        new_password = request.POST.get("password")
+        if new_password:
+            request.user.set_password(new_password)
+        request.user.save()
+
+        # --- Preferences ---
+        settings.vegetarian = "vegetarian" in request.POST
+        settings.vegan = "vegan" in request.POST
+        settings.gluten_free = "gluten_free" in request.POST
+        settings.dairy_free = "dairy_free" in request.POST
+        settings.nut_free = "nut_free" in request.POST
+        settings.cooking_skill = request.POST.get("cooking_skill", "intermediate")
+        settings.max_cooking_time = request.POST.get("max_cooking_time", 60)
+        settings.nutritional_info = request.POST.get("nutritional_info") == "on"
+        settings.sustainability = request.POST.get("sustainability") == "on"
+
+        # --- Notifications ---
+        settings.expiration_reminders = request.POST.get("expiration_reminders") == "on"
+        settings.recipe_suggestions = request.POST.get("recipe_suggestions") == "on"
+        settings.weekly_summary = request.POST.get("weekly_summary") == "on"
+        settings.achievement_notifications = request.POST.get("achievement_notifications") == "on"
+        settings.reminder_time = request.POST.get("reminder_time", "morning")
+
+        settings.save()
+        messages.success(request, "Settings updated successfully!")
+        return redirect("auth:settings")
+
+    return render(request, "auth/settings.html", {"user": request.user, "settings": settings})
+
+
+@login_required
+def delete_profile_image(request):
+    if request.method == "POST":
+        profile = request.user.profile
+        if profile.profile_image_url:
+            # Delete from S3
+            delete_image_from_s3(profile.profile_image_url)
+            # Clear the URL from database
+            profile.profile_image_url = None
+            profile.save()
+            messages.success(request, "Profile image deleted successfully!")
+        else:
+            messages.info(request, "No profile image to delete.")
+        return redirect("auth:settings")
+    return redirect("auth:settings")
+
+
+@login_required
+def delete_account(request):
+    if request.method == "POST":
+        user = request.user
+        # Delete profile image from S3 before deleting account
+        if hasattr(user, "profile") and user.profile.profile_image_url:
+            delete_image_from_s3(user.profile.profile_image_url)
+        logout(request)
+        user.delete()
+        messages.success(request, "Your account has been deleted.")
+        return redirect("auth:login")
+
+    return render(request, "auth/delete_confirm.html")
