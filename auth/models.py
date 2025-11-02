@@ -12,6 +12,11 @@ class UserProfile(models.Model):
         ("admin", "Admin"),
     ]
 
+    VISIBILITY_CHOICES = [
+        ("public", "Public"),
+        ("private", "Private"),
+    ]
+
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
@@ -24,6 +29,19 @@ class UserProfile(models.Model):
         choices=ROLE_CHOICES,
         default="user",
         help_text="User role: User or Admin",
+    )
+
+    profile_image_url = models.URLField(
+        blank=True,
+        null=True,
+        help_text="URL of the profile image stored in S3",
+    )
+
+    image_visibility = models.CharField(
+        max_length=10,
+        choices=VISIBILITY_CHOICES,
+        default="public",
+        help_text="Visibility of profile image: Public or Private",
     )
 
     def __str__(self):
