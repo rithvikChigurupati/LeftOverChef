@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from .models import UserProfile, UserSettings
+from core.utils import upload_image_to_s3, delete_image_from_s3
 
 
 # ---------- AUTHENTICATION VIEWS ---------- #
@@ -66,8 +67,39 @@ def register_view(request):
 # ---------- PROFILE & SETTINGS ---------- #
 
 @login_required
-def profile_view(request):
-    return render(request, "auth/profile.html", {"user": request.user})
+def profile_view(request, user_id=None):
+    """
+    Display user profile.
+    If user_id is provided, show that user's profile (respecting visibility settings).
+    Otherwise, show the logged-in user's own profile.
+    """
+    if user_id:
+        # Viewing another user's profile
+        try:
+            viewed_user = User.objects.get(id=user_id)
+            is_own_profile = False
+        except User.DoesNotExist:
+            messages.error(request, "User not found.")
+            return redirect("core:pantry")
+    else:
+        # Viewing own profile
+        viewed_user = request.user
+        is_own_profile = True
+
+    # Determine if profile image should be shown
+    show_profile_image = True
+    if hasattr(viewed_user, "profile") and viewed_user.profile.profile_image_url:
+        # If private and not own profile, hide image
+        if viewed_user.profile.image_visibility == "private" and not is_own_profile:
+            show_profile_image = False
+
+    context = {
+        "user": viewed_user,
+        "is_own_profile": is_own_profile,
+        "show_profile_image": show_profile_image,
+    }
+
+    return render(request, "auth/profile.html", context)
 
 
 @login_required
@@ -76,6 +108,24 @@ def settings_view(request):
     settings, _ = UserSettings.objects.get_or_create(profile=profile)
 
     if request.method == "POST":
+        # --- Profile Image Upload ---
+        if "profile_image" in request.FILES:
+            image_file = request.FILES["profile_image"]
+            # Delete old image if exists
+            if profile.profile_image_url:
+                delete_image_from_s3(profile.profile_image_url)
+            # Upload new image
+            image_url = upload_image_to_s3(image_file, folder="profile-images")
+            if image_url:
+                profile.profile_image_url = image_url
+                messages.success(request, "Profile image updated successfully!")
+            else:
+                messages.error(request, "Failed to upload profile image.")
+
+        # --- Profile Image Visibility ---
+        profile.image_visibility = request.POST.get("image_visibility", "public")
+        profile.save()
+
         # --- Account Info ---
         settings.full_name = request.POST.get("full_name", "")
         request.user.email = request.POST.get("email", request.user.email)
@@ -110,9 +160,29 @@ def settings_view(request):
 
 
 @login_required
+def delete_profile_image(request):
+    if request.method == "POST":
+        profile = request.user.profile
+        if profile.profile_image_url:
+            # Delete from S3
+            delete_image_from_s3(profile.profile_image_url)
+            # Clear the URL from database
+            profile.profile_image_url = None
+            profile.save()
+            messages.success(request, "Profile image deleted successfully!")
+        else:
+            messages.info(request, "No profile image to delete.")
+        return redirect("auth:settings")
+    return redirect("auth:settings")
+
+
+@login_required
 def delete_account(request):
     if request.method == "POST":
         user = request.user
+        # Delete profile image from S3 before deleting account
+        if hasattr(user, "profile") and user.profile.profile_image_url:
+            delete_image_from_s3(user.profile.profile_image_url)
         logout(request)
         user.delete()
         messages.success(request, "Your account has been deleted.")
