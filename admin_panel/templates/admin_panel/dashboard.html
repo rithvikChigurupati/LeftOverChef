@@ -1,6 +1,28 @@
 {% extends 'base.html' %} {% load static %} {% block title %}Admin Dashboard -
 LeftOverChef{% endblock %} {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/admin-panel.css' %}" />
+<style>
+  .nav-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid #e0e0e0;
+  }
+  .nav-tab {
+    padding: 0.75rem 1.5rem;
+    text-decoration: none;
+    color: #666;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover {
+    color: #333;
+  }
+  .nav-tab.active {
+    color: #4CAF50;
+    border-bottom-color: #4CAF50;
+  }
+</style>
 {% endblock %} {% block content %}
 <div class="admin-dashboard">
   <div class="container">
@@ -8,6 +30,19 @@ LeftOverChef{% endblock %} {% block extra_css %}
     <div class="admin-header">
       <h1><i class="fas fa-cog"></i> Admin Dashboard</h1>
       <p>Manage users and system settings</p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <a href="{% url 'admin_panel:dashboard' %}" class="nav-tab active">
+        <i class="fas fa-users"></i> Users
+      </a>
+      <a href="{% url 'admin_panel:food_entries' %}" class="nav-tab">
+        <i class="fas fa-utensils"></i> Food Entries
+      </a>
+      <a href="{% url 'admin_panel:messages' %}" class="nav-tab">
+        <i class="fas fa-comments"></i> Messages
+      </a>
     </div>
 
     <!-- Stats Cards -->
