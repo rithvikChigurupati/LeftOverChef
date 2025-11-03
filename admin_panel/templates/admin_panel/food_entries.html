@@ -1,56 +1,17 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Food Entries
-Management - LeftOverChef{% endblock %} {% block extra_css %}
+{% extends 'base.html' %} {% load static %} {% block title %}Food Entries - Admin{% endblock %} {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/admin-panel.css' %}" />
 <style>
-  .actions-cell {
-    display: flex;
-    gap: 0.5rem;
-  }
-  .btn-edit,
   .btn-delete {
     padding: 0.4rem 0.8rem;
+    background-color: #f44336;
+    color: white;
     border: none;
     border-radius: 4px;
     cursor: pointer;
     font-size: 0.875rem;
-    transition: all 0.2s;
-  }
-  .btn-edit {
-    background-color: #4caf50;
-    color: white;
-  }
-  .btn-edit:hover {
-    background-color: #45a049;
-  }
-  .btn-delete {
-    background-color: #f44336;
-    color: white;
   }
   .btn-delete:hover {
     background-color: #da190b;
-  }
-  .status-badge {
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-  .status-expired {
-    background-color: #ffebee;
-    color: #c62828;
-  }
-  .status-expiring {
-    background-color: #fff3e0;
-    color: #e65100;
-  }
-  .status-fresh {
-    background-color: #e8f5e9;
-    color: #2e7d32;
-  }
-  .tags-display {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
   }
   .tag-badge {
     background-color: #e3f2fd;
@@ -58,80 +19,7 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
     padding: 0.2rem 0.5rem;
     border-radius: 12px;
     font-size: 0.75rem;
-  }
-  .modal {
-    display: none;
-    position: fixed;
-    z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
-  }
-  .modal-content {
-    background-color: #fefefe;
-    margin: 5% auto;
-    padding: 2rem;
-    border-radius: 8px;
-    width: 90%;
-    max-width: 500px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  }
-  .modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
-  }
-  .modal-close {
-    font-size: 1.5rem;
-    cursor: pointer;
-    color: #666;
-  }
-  .form-group {
-    margin-bottom: 1rem;
-  }
-  .form-group label {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-  }
-  .form-group input,
-  .form-group select {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 1rem;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-    margin-top: 1.5rem;
-  }
-  .btn-primary {
-    background-color: #4caf50;
-    color: white;
-    padding: 0.6rem 1.5rem;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  .btn-primary:hover {
-    background-color: #45a049;
-  }
-  .btn-secondary {
-    background-color: #757575;
-    color: white;
-    padding: 0.6rem 1.5rem;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  .btn-secondary:hover {
-    background-color: #616161;
+    margin-right: 0.25rem;
   }
   .nav-tabs {
     display: flex;
@@ -144,26 +32,20 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
     text-decoration: none;
     color: #666;
     border-bottom: 3px solid transparent;
-    transition: all 0.2s;
-  }
-  .nav-tab:hover {
-    color: #333;
   }
   .nav-tab.active {
-    color: #4caf50;
-    border-bottom-color: #4caf50;
+    color: #4CAF50;
+    border-bottom-color: #4CAF50;
   }
 </style>
 {% endblock %} {% block content %}
 <div class="admin-dashboard">
   <div class="container">
-    <!-- Header -->
     <div class="admin-header">
-      <h1><i class="fas fa-utensils"></i> Food Entries Management</h1>
-      <p>Manage all food entries across all users</p>
+      <h1><i class="fas fa-utensils"></i> Food Entries</h1>
+      <p>Manage all food entries</p>
     </div>
 
-    <!-- Navigation Tabs -->
     <div class="nav-tabs">
       <a href="{% url 'admin_panel:dashboard' %}" class="nav-tab">
         <i class="fas fa-users"></i> Users
@@ -171,9 +53,11 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
       <a href="{% url 'admin_panel:food_entries' %}" class="nav-tab active">
         <i class="fas fa-utensils"></i> Food Entries
       </a>
+      <a href="{% url 'admin_panel:messages' %}" class="nav-tab">
+        <i class="fas fa-comments"></i> Messages
+      </a>
     </div>
 
-    <!-- Stats Cards -->
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-icon">
@@ -184,53 +68,11 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
           <p>Total Entries</p>
         </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon admin">
-          <i class="fas fa-exclamation-triangle"></i>
-        </div>
-        <div class="stat-content">
-          <h3>{{ expired_entries }}</h3>
-          <p>Expired</p>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon user">
-          <i class="fas fa-clock"></i>
-        </div>
-        <div class="stat-content">
-          <h3>{{ expiring_soon }}</h3>
-          <p>Expiring Soon</p>
-        </div>
-      </div>
     </div>
 
-    <!-- Search Bar -->
-    <div class="search-section">
-      <div class="search-container">
-        <i class="fas fa-search"></i>
-        <input
-          type="text"
-          id="entry-search"
-          placeholder="Search by name, user, or tags..."
-          autocomplete="off"
-        />
-        <button type="button" id="clear-search" class="btn-clear">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <div class="search-results-info">
-        <span id="results-count">{{ total_entries }} entries found</span>
-      </div>
-    </div>
-
-    <!-- Food Entries Table -->
     <div class="users-table-container">
-      <div class="table-header">
-        <h2><i class="fas fa-list"></i> Food Entries</h2>
-      </div>
-
       <div class="table-wrapper">
-        <table class="users-table" id="entries-table">
+        <table class="users-table">
           <thead>
             <tr>
               <th>Name</th>
@@ -238,45 +80,24 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
               <th>Size</th>
               <th>Tags</th>
               <th>Expires</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th>Action</th>
             </tr>
           </thead>
-          <tbody id="entries-tbody">
+          <tbody>
             {% for entry in food_entries %}
-            <tr data-entry-id="{{ entry.id }}">
-              <td class="entry-name">{{ entry.name }}</td>
-              <td class="entry-user">{{ entry.user.username }}</td>
-              <td class="entry-size">{{ entry.size }}</td>
-              <td class="entry-tags">
-                <div class="tags-display">
-                  {% for tag in entry.tags %}
+            <tr>
+              <td>{{ entry.name }}</td>
+              <td>{{ entry.user.username }}</td>
+              <td>{{ entry.size }}</td>
+              <td>
+                {% for tag in entry.tags %}
                   <span class="tag-badge">{{ tag }}</span>
-                  {% endfor %}
-                </div>
+                {% endfor %}
               </td>
-              <td class="entry-expire">
-                {{ entry.expire_date|date:"M d, Y H:i" }}
-              </td>
-              <td class="entry-status">
-                {% with days_until_expiry=entry.expire_date|timeuntil %} {% if entry.expire_date <= now %}
-                <span class="status-badge status-expired">Expired</span>
-                {% else %}
-                <span class="status-badge status-fresh">Fresh</span>
-                {% endif %} {% endwith %}
-              </td>
-              <td class="actions-cell">
-                <button
-                  class="btn-edit"
-                  onclick="openEditModal({{ entry.id }}, '{{ entry.name }}', '{{ entry.size }}', {{ entry.tags|safe }}, '{{ entry.expire_date|date:'Y-m-d\TH:i' }}')"
-                >
-                  <i class="fas fa-edit"></i> Edit
-                </button>
-                <button
-                  class="btn-delete"
-                  onclick="deleteEntry({{ entry.id }}, '{{ entry.name }}')"
-                >
-                  <i class="fas fa-trash"></i> Delete
+              <td>{{ entry.expire_date|date:"M d, Y" }}</td>
+              <td>
+                <button class="btn-delete" onclick="deleteEntry({{ entry.id }}, '{{ entry.name }}')">
+                  Delete
                 </button>
               </td>
             </tr>
@@ -288,90 +109,7 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
   </div>
 </div>
 
-<!-- Edit Modal -->
-<div id="editModal" class="modal">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h2>Edit Food Entry</h2>
-      <span class="modal-close" onclick="closeEditModal()">&times;</span>
-    </div>
-    <form id="editForm">
-      <input type="hidden" id="edit-entry-id" />
-      <div class="form-group">
-        <label for="edit-name">Name:</label>
-        <input type="text" id="edit-name" required />
-      </div>
-      <div class="form-group">
-        <label for="edit-size">Size:</label>
-        <input type="text" id="edit-size" required />
-      </div>
-      <div class="form-group">
-        <label for="edit-tags">Tags (comma-separated):</label>
-        <input
-          type="text"
-          id="edit-tags"
-          placeholder="e.g., dairy, vegetable"
-        />
-      </div>
-      <div class="form-group">
-        <label for="edit-expire-date">Expiration Date:</label>
-        <input type="datetime-local" id="edit-expire-date" required />
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn-secondary" onclick="closeEditModal()">
-          Cancel
-        </button>
-        <button type="submit" class="btn-primary">Save Changes</button>
-      </div>
-    </form>
-  </div>
-</div>
-
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const searchInput = document.getElementById("entry-search");
-    const clearSearchBtn = document.getElementById("clear-search");
-    const entriesTbody = document.getElementById("entries-tbody");
-    const resultsCount = document.getElementById("results-count");
-    const allRows = Array.from(entriesTbody.querySelectorAll("tr"));
-
-    // Search functionality
-    searchInput.addEventListener("input", function () {
-      const query = this.value.trim().toLowerCase();
-      filterEntries(query);
-    });
-
-    clearSearchBtn.addEventListener("click", function () {
-      searchInput.value = "";
-      filterEntries("");
-    });
-
-    function filterEntries(query) {
-      let visibleCount = 0;
-
-      allRows.forEach((row) => {
-        const name = row.querySelector(".entry-name").textContent.toLowerCase();
-        const user = row.querySelector(".entry-user").textContent.toLowerCase();
-        const tags = row.querySelector(".entry-tags").textContent.toLowerCase();
-
-        const matches =
-          !query ||
-          name.includes(query) ||
-          user.includes(query) ||
-          tags.includes(query);
-
-        if (matches) {
-          row.style.display = "";
-          visibleCount++;
-        } else {
-          row.style.display = "none";
-        }
-      });
-
-      resultsCount.textContent = `${visibleCount} entries found`;
-    }
-  });
-
   function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== "") {
@@ -387,83 +125,16 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
     return cookieValue;
   }
 
-  function openEditModal(id, name, size, tags, expireDate) {
-    document.getElementById("edit-entry-id").value = id;
-    document.getElementById("edit-name").value = name;
-    document.getElementById("edit-size").value = size;
-    document.getElementById("edit-tags").value = Array.isArray(tags)
-      ? tags.join(", ")
-      : "";
-    document.getElementById("edit-expire-date").value = expireDate;
-    document.getElementById("editModal").style.display = "block";
-  }
-
-  function closeEditModal() {
-    document.getElementById("editModal").style.display = "none";
-  }
-
-  document
-    .getElementById("editForm")
-    .addEventListener("submit", async function (e) {
-      e.preventDefault();
-
-      const entryId = document.getElementById("edit-entry-id").value;
-      const name = document.getElementById("edit-name").value;
-      const size = document.getElementById("edit-size").value;
-      const tagsInput = document.getElementById("edit-tags").value;
-      const tags = tagsInput
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter((tag) => tag);
-      const expireDate = document.getElementById("edit-expire-date").value;
-
-      try {
-        const response = await fetch(
-          `/admin-panel/food-entries/edit/${entryId}/`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken": getCookie("csrftoken"),
-            },
-            body: JSON.stringify({
-              name: name,
-              size: size,
-              tags: tags,
-              expire_date: expireDate,
-            }),
-          }
-        );
-
-        const data = await response.json();
-
-        if (data.success) {
-          alert("Food entry updated successfully!");
-          closeEditModal();
-          location.reload();
-        } else {
-          alert("Error: " + data.message);
-        }
-      } catch (error) {
-        alert("Error updating food entry: " + error);
-      }
-    });
-
   async function deleteEntry(id, name) {
-    if (!confirm(`Are you sure you want to delete "${name}"?`)) {
-      return;
-    }
+    if (!confirm(`Delete "${name}"?`)) return;
 
     try {
       const response = await fetch(`/admin-panel/food-entries/delete/${id}/`, {
         method: "DELETE",
-        headers: {
-          "X-CSRFToken": getCookie("csrftoken"),
-        },
+        headers: { "X-CSRFToken": getCookie("csrftoken") }
       });
 
       const data = await response.json();
-
       if (data.success) {
         alert(data.message);
         location.reload();
@@ -471,16 +142,8 @@ Management - LeftOverChef{% endblock %} {% block extra_css %}
         alert("Error: " + data.message);
       }
     } catch (error) {
-      alert("Error deleting food entry: " + error);
+      alert("Error: " + error);
     }
   }
-
-  // Close modal when clicking outside
-  window.onclick = function (event) {
-    const modal = document.getElementById("editModal");
-    if (event.target == modal) {
-      closeEditModal();
-    }
-  };
 </script>
 {% endblock %}
