@@ -21,13 +21,30 @@ class FoodEntry(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.size})"
+    
+    @classmethod
+    def search_by_tag(cls, tag):
+        """
+        Search FoodEntry instances by tag.
+        Satisfies User Story: As a student, I should be able to search for
+        appropriate things per my project domain because I want to discover
+        ways to participate.
+
+        Args:
+            tag (str): The tag to search for
+
+        Returns:
+            List: FoodEntry instances that contain the specified tag
+        """
+        # Use Python filtering for SQLite compatibility
+        all_entries = cls.objects.all()
+        return [entry for entry in all_entries if tag in entry.tags]
 
     class Meta:
         indexes = [
             models.Index(fields=["expire_date"]),
         ]
         ordering = ["-updated_at"]
-
 
 class MessageEntry(models.Model):
     """
