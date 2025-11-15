@@ -19,7 +19,8 @@ body {
 }
 
 /* Logo Styles */
-.logo, .logo-link {
+.logo,
+.logo-link {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -29,7 +30,8 @@ body {
     font-weight: 600;
 }
 
-.logo i, .logo-icon {
+.logo i,
+.logo-icon {
     color: #354f1f;
     font-size: 24px;
 }
@@ -65,13 +67,15 @@ body {
     background: #f5f5f5;
 }
 
-.btn-primary, .btn-custom-green {
+.btn-primary,
+.btn-custom-green {
     background: #354f1f;
     color: white;
     border-color: #354f1f;
 }
 
-.btn-primary:hover, .btn-custom-green:hover {
+.btn-primary:hover,
+.btn-custom-green:hover {
     background: #2a3f18;
     border-color: #2a3f18;
     color: white;
@@ -101,7 +105,10 @@ body {
     font-size: 16px;
 }
 
-.btn:disabled, .btn-custom-green:disabled, .btn-outline-secondary:disabled, .btn-primary:disabled {
+.btn:disabled,
+.btn-custom-green:disabled,
+.btn-outline-secondary:disabled,
+.btn-primary:disabled {
     cursor: not-allowed;
     opacity: 0.65;
 }
@@ -275,6 +282,87 @@ body {
     text-decoration: underline;
 }
 
+/* Onboarding Page Specific */
+.onboarding-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 80px);
+    padding: 2rem;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.onboarding-container h2 {
+    text-align: center;
+    margin-bottom: 0.5rem;
+}
+
+.onboarding-container>p {
+    text-align: center;
+    margin-bottom: 2rem;
+    color: #666;
+}
+
+.onboarding-container form {
+    width: 100%;
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.onboarding-container .form-group {
+    margin-bottom: 1rem;
+}
+
+.onboarding-container .form-group label {
+    display: block;
+    padding: 0.5rem 0;
+    cursor: pointer;
+}
+
+/* Delete Confirmation Page Specific */
+.delete-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 80px);
+    padding: 2rem;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.delete-container h2 {
+    text-align: center;
+    margin-bottom: 1rem;
+    color: #dc3545;
+}
+
+.delete-container>p {
+    text-align: center;
+    margin-bottom: 2rem;
+    color: #666;
+    line-height: 1.6;
+}
+
+.delete-container form {
+    width: 100%;
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.delete-container .btn {
+    width: 100%;
+}
+
 /* Landing Page Specific */
 .hero {
     padding: 100px 0 80px;
@@ -399,17 +487,17 @@ body {
     .hero h1 {
         font-size: 36px;
     }
-    
+
     .hero p {
         font-size: 18px;
     }
-    
-    .features h2, .cta h2 {
+
+    .features h2,
+    .cta h2 {
         font-size: 28px;
     }
-    
+
     .nav-links {
         flex-direction: column;
     }
 }
-
