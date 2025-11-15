@@ -39,7 +39,7 @@
                             {% if other_participants %}
                                 {{ other_participants.0.username }}
                             {% else %}
-                                Unknown User
+                                Leftover Chef
                             {% endif %}
                         {% endif %}
                     </h2>
@@ -68,11 +68,19 @@
                 {% endif %}
                 <div class="message-bubble">
                     {% if message.sender.id != user.id %}
-                    <div class="message-sender-name">{{ message.sender.username }}</div>
+                    <div class="message-sender-name">
+                        {% if conversation_id|slice:":7" == "system_" %}
+                            Leftover Chef
+                        {% else %}
+                            {{ message.sender.username }}
+                        {% endif %}
+                    </div>
                     {% endif %}
                     <div class="message-content">{{ message.content|linebreaks }}</div>
                     <div class="message-time">
-                        {{ message.created_at|date:"g:i A" }}
+                        <span data-utc-time="{{ message.created_at|date:'c' }}" data-time-format="time">
+                            {{ message.created_at|date:"g:i A" }}
+                        </span>
                         {% if message.sender.id == user.id and not is_group %}
                             {% if msg_data.is_read_by_recipient %}
                             <i class="fas fa-check-double read-icon"></i>
