@@ -1,7 +1,13 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Settings -
-LeftOverChef{% endblock %} {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/profile-settings.css' %}" />
-{% endblock %} {% block content %}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Settings - LeftOverChef{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/profile-settings.css' %}">
+{% endblock %}
+
+{% block content %}
 <div class="settings-container">
   <div class="settings-header">
     <h1>Settings</h1>
@@ -9,375 +15,159 @@ LeftOverChef{% endblock %} {% block extra_css %}
 
   <!-- Settings Tabs -->
   <div class="settings-tabs">
-    <button class="settings-tab active" onclick="showSettingsTab('account')">
-      Account
-    </button>
-    <button class="settings-tab" onclick="showSettingsTab('preferences')">
-      Preferences
-    </button>
-    <button class="settings-tab" onclick="showSettingsTab('notifications')">
-      Notifications
-    </button>
+    <button class="settings-tab active" onclick="showSettingsTab('account')">Account</button>
+    <button class="settings-tab" onclick="showSettingsTab('preferences')">Preferences</button>
+    <button class="settings-tab" onclick="showSettingsTab('notifications')">Notifications</button>
   </div>
 
-  <!-- Account Tab -->
-  <div id="account" class="settings-content">
-    <h3>Account Information</h3>
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
+  <!-- Single form for ALL settings -->
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
 
-      <!-- Profile Image Section -->
+    <!-- ACCOUNT TAB -->
+    <div id="account" class="settings-content">
+      <h3>Account Information</h3>
       <div class="form-group">
         <label>Profile Image</label>
         <div class="profile-image-section">
-          <div class="profile-image-preview">
-            {% if user.profile.profile_image_url %}
-              <img src="{{ user.profile.profile_image_url }}" alt="Profile Image" id="profile-preview">
-            {% else %}
-              <div class="profile-placeholder" id="profile-preview">
-                <i class="fas fa-user fa-3x"></i>
-              </div>
-            {% endif %}
-          </div>
-          <div class="profile-image-controls">
-            <label for="profile_image" class="btn btn-secondary btn-sm">
-              <i class="fas fa-upload"></i> Choose Image
-            </label>
-            <input type="file" id="profile_image" name="profile_image" accept="image/*" style="display: none;" onchange="previewImage(this)">
-            {% if user.profile.profile_image_url %}
-              <button type="button" class="btn btn-danger btn-sm" onclick="deleteProfileImage()">
-                <i class="fas fa-trash"></i> Delete
-              </button>
-            {% endif %}
-          </div>
-          <div class="form-group mt-3">
-            <label for="image_visibility">Image Visibility</label>
-            <select id="image_visibility" name="image_visibility" class="form-control">
-              <option value="public" {% if user.profile.image_visibility == 'public' %}selected{% endif %}>Public</option>
-              <option value="private" {% if user.profile.image_visibility == 'private' %}selected{% endif %}>Private</option>
-            </select>
-            <small class="form-text text-muted">
-              Public images are visible to all users. Private images are only visible to you.
-            </small>
-          </div>
+          {% if user.profile.profile_image_url %}
+            <img src="{{ user.profile.profile_image_url }}" alt="Profile Image" id="profile-preview" class="profile-img">
+          {% else %}
+            <div class="profile-placeholder" id="profile-preview">
+              <i class="fas fa-user fa-3x"></i>
+            </div>
+          {% endif %}
+          <label for="profile_image" class="btn btn-secondary btn-sm">
+            <i class="fas fa-upload"></i> Choose Image
+          </label>
+          <input type="file" id="profile_image" name="profile_image" accept="image/*" style="display:none;" onchange="previewImage(this)">
+          {% if user.profile.profile_image_url %}
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteProfileImage()">
+              <i class="fas fa-trash"></i> Delete
+            </button>
+          {% endif %}
         </div>
+
+        <label for="image_visibility">Image Visibility</label>
+        <select id="image_visibility" name="image_visibility" class="form-control">
+          <option value="public" {% if user.profile.image_visibility == 'public' %}selected{% endif %}>Public</option>
+          <option value="private" {% if user.profile.image_visibility == 'private' %}selected{% endif %}>Private</option>
+        </select>
       </div>
 
       <div class="form-group">
         <label for="full_name">Full Name</label>
-        <input
-          type="text"
-          id="full_name"
-          name="full_name"
-          class="form-control"
-          value="{{ user.first_name }} {{ user.last_name }}"
-          placeholder="Enter your full name"
-        />
+        <input type="text" id="full_name" name="full_name" class="form-control" value="{{ settings.full_name }}">
       </div>
       <div class="form-group">
         <label for="email">Email</label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          class="form-control"
-          value="{{ user.email }}"
-          placeholder="Enter your email"
-        />
+        <input type="email" id="email" name="email" class="form-control" value="{{ user.email }}">
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input
-          type="password"
-          id="password"
-          name="password"
-          class="form-control"
-          placeholder="Enter new password (leave blank to keep current)"
-        />
+        <input type="password" id="password" name="password" class="form-control" placeholder="Enter new password (leave blank to keep current)">
       </div>
+    </div>
 
-      <div class="logout-section">
-        <h4 class="logout-title">Sign Out</h4>
-        <p class="logout-description">
-          Sign out of your account on this device
-        </p>
-        <a href="{% url 'auth:logout' %}" class="btn-logout">Sign Out</a>
-      </div>
-
-      <div class="danger-section">
-        <h4 class="danger-title">Delete Account</h4>
-        <p class="danger-description">
-          Permanently delete your account and all data
-        </p>
-        <button type="button" class="btn-danger" onclick="confirmDelete()">
-          Delete
-        </button>
-      </div>
-
-      <div class="settings-actions">
-        <button
-          type="button"
-          class="btn btn-secondary"
-          onclick="window.history.back()"
-        >
-          Cancel
-        </button>
-        <button type="submit" class="btn btn-primary">Save Changes</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- Preferences Tab -->
-  <div id="preferences" class="settings-content" style="display: none">
-    <h3>Preferences</h3>
-    <form method="post">
-      {% csrf_token %}
+    <!-- PREFERENCES TAB -->
+    <div id="preferences" class="settings-content" style="display:none;">
+      <h3>Preferences</h3>
 
       <div class="form-group">
         <label>Dietary Restrictions</label>
         <div class="checkbox-group">
-          <div class="checkbox-item">
-            <input type="checkbox" id="vegetarian" name="vegetarian" />
-            <label for="vegetarian">Vegetarian</label>
-          </div>
-          <div class="checkbox-item">
-            <input type="checkbox" id="vegan" name="vegan" />
-            <label for="vegan">Vegan</label>
-          </div>
-          <div class="checkbox-item">
-            <input type="checkbox" id="gluten_free" name="gluten_free" />
-            <label for="gluten_free">Gluten-Free</label>
-          </div>
-          <div class="checkbox-item">
-            <input type="checkbox" id="dairy_free" name="dairy_free" />
-            <label for="dairy_free">Dairy-Free</label>
-          </div>
-          <div class="checkbox-item">
-            <input type="checkbox" id="nut_free" name="nut_free" />
-            <label for="nut_free">Nut-Free</label>
-          </div>
+          <label><input type="checkbox" name="vegetarian" {% if settings.vegetarian %}checked{% endif %}> Vegetarian</label>
+          <label><input type="checkbox" name="vegan" {% if settings.vegan %}checked{% endif %}> Vegan</label>
+          <label><input type="checkbox" name="gluten_free" {% if settings.gluten_free %}checked{% endif %}> Gluten-Free</label>
+          <label><input type="checkbox" name="dairy_free" {% if settings.dairy_free %}checked{% endif %}> Dairy-Free</label>
+          <label><input type="checkbox" name="nut_free" {% if settings.nut_free %}checked{% endif %}> Nut-Free</label>
         </div>
       </div>
 
       <div class="form-group">
         <label for="cooking_skill">Cooking Skill Level</label>
         <select id="cooking_skill" name="cooking_skill" class="form-control">
-          <option value="beginner">Beginner</option>
-          <option value="intermediate" selected>Intermediate</option>
-          <option value="advanced">Advanced</option>
+          <option value="beginner" {% if settings.cooking_skill == 'beginner' %}selected{% endif %}>Beginner</option>
+          <option value="intermediate" {% if settings.cooking_skill == 'intermediate' %}selected{% endif %}>Intermediate</option>
+          <option value="advanced" {% if settings.cooking_skill == 'advanced' %}selected{% endif %}>Advanced</option>
         </select>
       </div>
 
       <div class="form-group">
-        <label for="max_cooking_time">Maximum Cooking Time</label>
-        <select
-          id="max_cooking_time"
-          name="max_cooking_time"
-          class="form-control"
-        >
-          <option value="30">30 minutes</option>
-          <option value="60" selected>1 hour</option>
-          <option value="90">1.5 hours</option>
-          <option value="120">2 hours</option>
+        <label for="max_cooking_time">Max Cooking Time</label>
+        <select id="max_cooking_time" name="max_cooking_time" class="form-control">
+          <option value="30" {% if settings.max_cooking_time == 30 %}selected{% endif %}>30 mins</option>
+          <option value="60" {% if settings.max_cooking_time == 60 %}selected{% endif %}>1 hour</option>
+          <option value="90" {% if settings.max_cooking_time == 90 %}selected{% endif %}>1.5 hours</option>
+          <option value="120" {% if settings.max_cooking_time == 120 %}selected{% endif %}>2 hours</option>
         </select>
       </div>
 
-      <div class="toggle-group">
-        <div class="toggle-item">
-          <div class="toggle-content">
-            <div class="toggle-title">Show Nutritional Information</div>
-            <div class="toggle-description">
-              Display calories and macros for recipes
-            </div>
-          </div>
-          <div class="toggle-switch" onclick="toggleSwitch(this)">
-            <input type="hidden" name="nutritional_info" value="off" />
-          </div>
-        </div>
-
-        <div class="toggle-item">
-          <div class="toggle-content">
-            <div class="toggle-title">Prioritize Sustainability</div>
-            <div class="toggle-description">
-              Favor recipes that reduce food waste
-            </div>
-          </div>
-          <div class="toggle-switch" onclick="toggleSwitch(this)">
-            <input type="hidden" name="sustainability" value="off" />
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-actions">
-        <button
-          type="button"
-          class="btn btn-secondary"
-          onclick="window.history.back()"
-        >
-          Cancel
-        </button>
-        <button type="submit" class="btn btn-primary">Save Preferences</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- Notifications Tab -->
-  <div id="notifications" class="settings-content" style="display: none">
-    <h3>Notification Preferences</h3>
-    <form method="post">
-      {% csrf_token %}
-
-      <div class="toggle-group">
-        <div class="toggle-item">
-          <div class="toggle-content">
-            <div class="toggle-title">Expiration Reminders</div>
-            <div class="toggle-description">
-              Get notified when ingredients are about to expire
-            </div>
-          </div>
-          <div class="toggle-switch active" onclick="toggleSwitch(this)">
-            <input type="hidden" name="expiration_reminders" value="on" />
-          </div>
-        </div>
-
-        <div class="toggle-item">
-          <div class="toggle-content">
-            <div class="toggle-title">Recipe Suggestions</div>
-            <div class="toggle-description">
-              Receive personalized recipe recommendations
-            </div>
-          </div>
-          <div class="toggle-switch active" onclick="toggleSwitch(this)">
-            <input type="hidden" name="recipe_suggestions" value="on" />
-          </div>
-        </div>
-
-        <div class="toggle-item">
-          <div class="toggle-content">
-            <div class="toggle-title">Weekly Summary</div>
-            <div class="toggle-description">
-              Get a weekly report of your cooking activity
-            </div>
-          </div>
-          <div class="toggle-switch" onclick="toggleSwitch(this)">
-            <input type="hidden" name="weekly_summary" value="off" />
-          </div>
-        </div>
-
-        <div class="toggle-item">
-          <div class="toggle-content">
-            <div class="toggle-title">Achievement Notifications</div>
-            <div class="toggle-description">
-              Be notified when you earn new achievements
-            </div>
-          </div>
-          <div class="toggle-switch active" onclick="toggleSwitch(this)">
-            <input type="hidden" name="achievement_notifications" value="on" />
-          </div>
-        </div>
-      </div>
-
       <div class="form-group">
+        <label>Other Options</label>
+        <label><input type="checkbox" name="nutritional_info" {% if settings.nutritional_info %}checked{% endif %}> Show Nutrition Info</label>
+        <label><input type="checkbox" name="sustainability" {% if settings.sustainability %}checked{% endif %}> Prioritize Sustainability</label>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS TAB -->
+    <div id="notifications" class="settings-content" style="display:none;">
+      <h3>Notification Preferences</h3>
+
+      <label><input type="checkbox" name="expiration_reminders" {% if settings.expiration_reminders %}checked{% endif %}> Expiration Reminders</label><br>
+      <label><input type="checkbox" name="recipe_suggestions" {% if settings.recipe_suggestions %}checked{% endif %}> Recipe Suggestions</label><br>
+      <label><input type="checkbox" name="weekly_summary" {% if settings.weekly_summary %}checked{% endif %}> Weekly Summary</label><br>
+      <label><input type="checkbox" name="achievement_notifications" {% if settings.achievement_notifications %}checked{% endif %}> Achievement Notifications</label>
+
+      <div class="form-group mt-3">
         <label for="reminder_time">Reminder Time</label>
         <select id="reminder_time" name="reminder_time" class="form-control">
-          <option value="morning">Morning (9:00 AM)</option>
-          <option value="afternoon">Afternoon (2:00 PM)</option>
-          <option value="evening">Evening (7:00 PM)</option>
+          <option value="morning" {% if settings.reminder_time == 'morning' %}selected{% endif %}>Morning</option>
+          <option value="afternoon" {% if settings.reminder_time == 'afternoon' %}selected{% endif %}>Afternoon</option>
+          <option value="evening" {% if settings.reminder_time == 'evening' %}selected{% endif %}>Evening</option>
         </select>
       </div>
+    </div>
 
-      <div class="settings-actions">
-        <button
-          type="button"
-          class="btn btn-secondary"
-          onclick="window.history.back()"
-        >
-          Cancel
-        </button>
-        <button type="submit" class="btn btn-primary">Save Preferences</button>
-      </div>
-    </form>
+    <!-- Save Button -->
+    <div class="settings-actions">
+      <button type="submit" class="btn btn-primary">Save All Changes</button>
+    </div>
+
+  </form>
+
+  <!-- Logout / Delete -->
+  <div class="logout-section">
+    <h4>Sign Out</h4>
+    <a href="{% url 'auth:logout' %}" class="btn-logout">Sign Out</a>
+  </div>
+  <div class="danger-section">
+    <h4>Delete Account</h4>
+    <button class="btn-danger" onclick="confirmDelete()">Delete</button>
   </div>
 </div>
-{% endblock %} {% block extra_js %}
+{% endblock %}
+
+{% block extra_js %}
 <script>
   function showSettingsTab(tabName) {
-    // Hide all settings content
-    const settingsContents = document.querySelectorAll(".settings-content");
-    settingsContents.forEach((content) => {
-      content.style.display = "none";
-    });
-
-    // Remove active class from all tabs
-    const settingsTabs = document.querySelectorAll(".settings-tab");
-    settingsTabs.forEach((tab) => {
-      tab.classList.remove("active");
-    });
-
-    // Show selected content
+    document.querySelectorAll(".settings-content").forEach(c => c.style.display = "none");
     document.getElementById(tabName).style.display = "block";
-
-    // Add active class to clicked tab
+    document.querySelectorAll(".settings-tab").forEach(t => t.classList.remove("active"));
     event.target.classList.add("active");
   }
 
-  function toggleSwitch(element) {
-    const hiddenInput = element.querySelector('input[type="hidden"]');
-    const isActive = element.classList.contains("active");
-
-    if (isActive) {
-      element.classList.remove("active");
-      hiddenInput.value = "off";
-    } else {
-      element.classList.add("active");
-      hiddenInput.value = "on";
+  function confirmDelete() {
+    if (confirm("Are you sure you want to delete your account?")) {
+      window.location.href = "{% url 'auth:delete_account' %}";
     }
   }
 
-// function confirmDelete() {
-//     if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-//         // Here you would typically submit a form or make an AJAX request to delete the account
-//         alert('Account deletion functionality would be implemented here.');
-//     }
-    
-// }
-
-function confirmDelete() {
-    if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-        window.location.href = "{% url 'auth:delete_account' %}";
-    }
-}
-
-function previewImage(input) {
-    const preview = document.getElementById('profile-preview');
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            // Replace placeholder with actual image
-            preview.innerHTML = '<img src="' + e.target.result + '" alt="Profile Image" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover;">';
-        };
-        reader.readAsDataURL(input.files[0]);
-    }
-}
-
-function deleteProfileImage() {
-    if (confirm('Are you sure you want to delete your profile image?')) {
-        // Create a form and submit to delete endpoint
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = "{% url 'auth:delete_profile_image' %}";
-
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = 'csrfmiddlewaretoken';
-        csrfInput.value = csrfToken;
-        form.appendChild(csrfInput);
-
-        document.body.appendChild(form);
-        form.submit();
-    }
-}
-
+  function previewImage(input) {
+    const preview = document.getElementById("profile-preview");
+    const reader = new FileReader();
+    reader.onload = e => preview.innerHTML = `<img src="${e.target.result}" class="profile-img">`;
+    reader.readAsDataURL(input.files[0]);
+  }
 </script>
 {% endblock %}

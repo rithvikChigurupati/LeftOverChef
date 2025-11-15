@@ -6,6 +6,8 @@ class UserProfile(models.Model):
     """
     Extends Django's built-in User model with a custom Role field.
     """
+    has_completed_onboarding = models.BooleanField(default=False)
+
 
     ROLE_CHOICES = [
         ("user", "User"),
