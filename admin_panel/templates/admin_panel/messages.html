@@ -1,0 +1,141 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Messages - Admin{% endblock %} {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admin-panel.css' %}" />
+<style>
+  .btn-delete {
+    padding: 0.4rem 0.8rem;
+    background-color: #f44336;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+  .btn-delete:hover {
+    background-color: #da190b;
+  }
+  .message-content {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid #e0e0e0;
+  }
+  .nav-tab {
+    padding: 0.75rem 1.5rem;
+    text-decoration: none;
+    color: #666;
+    border-bottom: 3px solid transparent;
+  }
+  .nav-tab.active {
+    color: #4CAF50;
+    border-bottom-color: #4CAF50;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="admin-dashboard">
+  <div class="container">
+    <div class="admin-header">
+      <h1><i class="fas fa-comments"></i> Messages</h1>
+      <p>View and moderate messages</p>
+    </div>
+
+    <div class="nav-tabs">
+      <a href="{% url 'admin_panel:dashboard' %}" class="nav-tab">
+        <i class="fas fa-users"></i> Users
+      </a>
+      <a href="{% url 'admin_panel:food_entries' %}" class="nav-tab">
+        <i class="fas fa-utensils"></i> Food Entries
+      </a>
+      <a href="{% url 'admin_panel:messages' %}" class="nav-tab active">
+        <i class="fas fa-comments"></i> Messages
+      </a>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fas fa-comments"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ total_messages }}</h3>
+          <p>Total Messages</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="users-table-container">
+      <div class="table-wrapper">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Sender</th>
+              <th>Content</th>
+              <th>Sent</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for message in messages %}
+            <tr>
+              <td>{{ message.sender.username }}</td>
+              <td class="message-content" title="{{ message.content }}">
+                {{ message.content|truncatewords:20 }}
+              </td>
+              <td>{{ message.created_at|date:"M d, Y H:i" }}</td>
+              <td>
+                <button class="btn-delete" onclick="deleteMessage({{ message.id }})">
+                  Delete
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === name + "=") {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  async function deleteMessage(id) {
+    if (!confirm("Delete this message?")) return;
+
+    try {
+      const response = await fetch(`/admin-panel/messages/delete/${id}/`, {
+        method: "DELETE",
+        headers: { "X-CSRFToken": getCookie("csrftoken") }
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        alert(data.message);
+        location.reload();
+      } else {
+        alert("Error: " + data.message);
+      }
+    } catch (error) {
+      alert("Error: " + error);
+    }
+  }
+</script>
+{% endblock %}
