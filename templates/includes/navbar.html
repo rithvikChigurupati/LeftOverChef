@@ -41,7 +41,7 @@
                     <div class="user-avatar">
                         {{ user.username|slice:":2"|upper }}
                     </div>
-                    <span class="user-name">{{ user.username }}</span>
+                    <span class="user-name">{{ user.profile.display_name }}</span>
                 </div>
             {% else %}
                 <a href="{% url 'auth:login' %}" class="btn btn-ghost">Sign In</a>

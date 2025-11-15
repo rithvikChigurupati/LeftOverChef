@@ -20,7 +20,7 @@
                 {% endif %}
             </div>
             <div class="profile-details">
-                <h1>{{ user.first_name|default:user.username }}</h1>
+                <h1>{{ user.profile.display_name }}</h1>
                 <div class="email">{{ user.email }}</div>
                 <div class="member-since">Member since {{ user.date_joined|date:"F Y" }}</div>
                 {% if not show_profile_image and user.profile.profile_image_url %}

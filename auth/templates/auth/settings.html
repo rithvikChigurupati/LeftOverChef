@@ -64,15 +64,18 @@ LeftOverChef{% endblock %} {% block extra_css %}
       </div>
 
       <div class="form-group">
-        <label for="full_name">Full Name</label>
+        <label for="nickname">Nickname/Handle</label>
         <input
           type="text"
-          id="full_name"
-          name="full_name"
+          id="nickname"
+          name="nickname"
           class="form-control"
-          value="{{ user.first_name }} {{ user.last_name }}"
-          placeholder="Enter your full name"
+          value="{{ user.profile.nickname }}"
+          placeholder="Enter your nickname or handle"
         />
+        <small class="form-text text-muted">
+          This will be displayed on your profile instead of your Google Account name.
+        </small>
       </div>
       <div class="form-group">
         <label for="email">Email</label>

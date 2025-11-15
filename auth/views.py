@@ -126,6 +126,10 @@ def settings_view(request):
         profile.image_visibility = request.POST.get("image_visibility", "public")
         profile.save()
 
+        # --- Nickname ---
+        profile.nickname = request.POST.get("nickname", "")
+        profile.save()
+
         # --- Account Info ---
         settings.full_name = request.POST.get("full_name", "")
         request.user.email = request.POST.get("email", request.user.email)

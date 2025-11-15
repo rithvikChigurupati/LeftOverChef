@@ -44,6 +44,14 @@ class UserProfile(models.Model):
         help_text="Visibility of profile image: Public or Private",
     )
 
+    #Sprint 5 Feature Change
+    nickname = models.CharField(
+    max_length=100,
+    blank=True,
+    null=True,
+    help_text="Optional nickname/handle to display instead of Google Account name",
+    )
+
     def __str__(self):
         return f"{self.user.username} ({self.get_role_display()})"
 
@@ -51,6 +59,13 @@ class UserProfile(models.Model):
     def is_custom_admin(self):
         """Check if user has custom admin role (not Django superuser)."""
         return self.role == "admin"
+    
+    @property
+    def display_name(self):
+        """Return nickname if set, otherwise return Google Account name (first_name or username)."""
+        if self.nickname:
+            return self.nickname
+        return self.user.first_name or self.user.username
 
     class Meta:
         db_table = "auth_userprofile"
