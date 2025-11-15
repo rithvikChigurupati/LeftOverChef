@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.db.models import Q, Max
 from .models import FoodEntry, MessageEntry
-from .utils import upload_image_to_s3, delete_image_from_s3
+from .utils import upload_image_to_s3, delete_image_from_s3, check_and_notify_expiring_ingredients
 import json
 
 # Create your views here.
@@ -18,6 +18,9 @@ def dashboard(request):
 @login_required
 @ensure_csrf_cookie
 def pantry(request):
+    # Check for expiring ingredients and send notification
+    check_and_notify_expiring_ingredients(user=request.user, days_threshold=3)
+    
     # Get search query
     search_query = request.GET.get('search', '')
     
@@ -133,6 +136,9 @@ def add_ingredient(request):
                 image_url=data.get('image_url')
             )
         
+        # Check for expiring ingredients and send notification after adding
+        check_and_notify_expiring_ingredients(user=request.user, days_threshold=3)
+        
         return JsonResponse({
             'success': True,
             'id': ingredient.id,
@@ -201,6 +207,9 @@ def messages_inbox(request):
         other_participants = [p for p in all_participants if p.id != user.id]
         conv_data['other_participants'] = other_participants
         
+        # Check if this is a system notification
+        is_system_notification = conv_id.startswith("system_")
+        
         # For group conversations, create a display name from participant usernames
         if conv_data['is_group']:
             participant_names = [p.username for p in other_participants]
@@ -208,24 +217,37 @@ def messages_inbox(request):
                 conv_data['display_name'] = ', '.join(participant_names[:3]) + f' +{len(participant_names) - 3} more'
             else:
                 conv_data['display_name'] = ', '.join(participant_names) if participant_names else 'Group Chat'
+        elif is_system_notification:
+            # System notifications (like expiration alerts)
+            conv_data['display_name'] = 'System Notifications'
         else:
-            conv_data['display_name'] = other_participants[0].username if other_participants else 'Unknown User'
+            conv_data['display_name'] = other_participants[0].username if other_participants else 'Leftover Chef'
         
-        # Count unread messages in this conversation (excluding messages sent by user)
-        unread_messages = MessageEntry.objects.filter(
-            conversation_id=conv_id,
-            participants=user
-        ).exclude(
-            is_read=user
-        ).exclude(
-            sender=user
-        )
+        # Count unread messages in this conversation
+        # For system notifications, include messages even if sent by user
+        if is_system_notification:
+            unread_messages = MessageEntry.objects.filter(
+                conversation_id=conv_id,
+                participants=user
+            ).exclude(
+                is_read=user
+            )
+        else:
+            unread_messages = MessageEntry.objects.filter(
+                conversation_id=conv_id,
+                participants=user
+            ).exclude(
+                is_read=user
+            ).exclude(
+                sender=user
+            )
         conv_data['unread_count'] = unread_messages.count()
         
         conversation_list.append({
             'conversation_id': conv_id,
             'latest_message': latest_msg,
             'is_group': conv_data['is_group'],
+            'is_system': is_system_notification,
             'other_participants': other_participants,
             'display_name': conv_data['display_name'],
             'unread_count': conv_data['unread_count'],

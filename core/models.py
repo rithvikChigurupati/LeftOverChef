@@ -156,11 +156,24 @@ class MessageEntry(models.Model):
         """
         Get count of unread messages for notification badge.
         Satisfies User Story 2: Receive message notifications in-app.
+        Includes system notifications (expiration alerts) even if sent by the user.
         """
-        return cls.objects.filter(
+        # Regular messages (exclude messages sent by user)
+        regular_unread = cls.objects.filter(
             participants=user
         ).exclude(
             is_read=user
         ).exclude(
             sender=user
-        ).count()
+        )
+        
+        # System notifications (include even if sent by user, if conversation_id starts with "system_")
+        system_unread = cls.objects.filter(
+            participants=user,
+            conversation_id__startswith="system_"
+        ).exclude(
+            is_read=user
+        )
+        
+        # Combine both queries
+        return (regular_unread | system_unread).distinct().count()
