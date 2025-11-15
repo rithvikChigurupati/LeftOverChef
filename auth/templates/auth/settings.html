@@ -56,18 +56,70 @@
       </div>
 
       <div class="form-group">
-        <label for="full_name">Full Name</label>
-        <input type="text" id="full_name" name="full_name" class="form-control" value="{{ settings.full_name }}">
+        <label for="nickname">Nickname/Handle</label>
+        <input
+          type="text"
+          id="nickname"
+          name="nickname"
+          class="form-control"
+          value="{{ user.profile.nickname }}"
+          placeholder="Enter your nickname or handle"
+        />
+        <small class="form-text text-muted">
+          This will be displayed on your profile instead of your Google Account name.
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label for="short_bio">Short Bio</label>
+        <textarea
+          id="short_bio"
+          name="short_bio"
+          class="form-control"
+          rows="4"
+          maxlength="300"
+          placeholder="Tell your teammates and peers a little bit about yourself"
+        >{{ user.profile.short_bio }}</textarea>
+        <small class="form-text text-muted">
+          A brief description about yourself that will appear on your profile.
+        </small>
       </div>
       <div class="form-group">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" class="form-control" value="{{ user.email }}">
+        <label for="sustainability_interests">Sustainability Interests</label>
+        <textarea
+          id="sustainability_interests"
+          name="sustainability_interests"
+          class="form-control"
+          rows="4"
+          maxlength="500"
+          placeholder="Share your interests in sustainability and eco-friendly cooking"
+        >{{ user.profile.sustainability_interests }}</textarea>
+        <small class="form-text text-muted">
+          Let others know about your sustainability interests!
+        </small>
       </div>
       <div class="form-group">
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" class="form-control" placeholder="Enter new password (leave blank to keep current)">
+        <label for="email">Email (Read Only)</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          class="form-control"
+          value="{{ user.email }}"
+          readonly
+          disabled
+        />
+        <small class="form-text text-muted">
+          Email address associated with your google account, read only.
+        </small>
       </div>
-    </div>
+      <div class="logout-section">
+        <h4 class="logout-title">Sign Out</h4>
+        <p class="logout-description">
+          Sign out of your account on this device
+        </p>
+        <a href="{% url 'auth:logout' %}" class="btn-logout">Sign Out</a>
+      </div>
 
     <!-- PREFERENCES TAB -->
     <div id="preferences" class="settings-content" style="display:none;">

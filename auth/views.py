@@ -135,13 +135,21 @@ def settings_view(request):
         profile.image_visibility = request.POST.get("image_visibility", "public")
         profile.save()
 
+        # --- Nickname ---
+        profile.nickname = request.POST.get("nickname", "")
+        profile.short_bio = request.POST.get("short_bio", "")
+        profile.sustainability_interests = request.POST.get("sustainability_interests", "")
+        profile.save()
+
         # --- Account Info ---
         settings.full_name = request.POST.get("full_name", "")
+        '''
         request.user.email = request.POST.get("email", request.user.email)
         new_password = request.POST.get("password")
         if new_password:
             request.user.set_password(new_password)
         request.user.save()
+        '''
 
         # --- Preferences ---
         settings.vegetarian = "vegetarian" in request.POST
