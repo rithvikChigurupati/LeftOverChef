@@ -23,6 +23,22 @@
                 <h1>{{ user.profile.display_name }}</h1>
                 <div class="email">{{ user.email }}</div>
                 <div class="member-since">Member since {{ user.date_joined|date:"F Y" }}</div>
+                    
+                {% if user.profile.short_bio %}
+                <div class="short-bio" style="margin-top: 12px; color: #666; line-height: 1.5;">
+                    {{ user.profile.short_bio }}
+                </div>
+                {% endif %}
+                
+                {% if user.profile.sustainability_interests %}
+                <div class="sustainability-interests" style="margin-top: 12px;">
+                    <strong style="color: #4CAF50;">🌱 Sustainability Interests:</strong> 
+                    <div style ="color: #666; margin-top: 4px; line-height: 1.5;"> 
+                        {{ user.profile.sustainability_interests }}
+                    </div>
+                </div>
+                {% endif %}
+                
                 {% if not show_profile_image and user.profile.profile_image_url %}
                     <div class="privacy-notice" style="font-size: 12px; color: #999; margin-top: 4px;">
                         <i class="fas fa-lock"></i> Profile image is private

@@ -52,6 +52,20 @@ class UserProfile(models.Model):
     help_text="Optional nickname/handle to display instead of Google Account name",
     )
 
+    short_bio = models.TextField(
+        max_length=500,
+        blank=True,
+        null=True,
+        help_text="A short bio or description about the user",
+    )
+
+    sustainability_interests = models.TextField(
+        max_length=500,
+        blank=True,
+        null=True,
+        help_text="User's sustainability interests or goals",
+    )
+
     def __str__(self):
         return f"{self.user.username} ({self.get_role_display()})"
 
