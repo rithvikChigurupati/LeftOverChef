@@ -5,7 +5,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.utils import timezone
-from django.db.models import Q, Max
+from django.db.models import Max
 from .models import FoodEntry, MessageEntry
 from .utils import upload_image_to_s3, delete_image_from_s3, check_and_notify_expiring_ingredients
 import json
@@ -23,14 +23,20 @@ def pantry(request):
     
     # Get search query
     search_query = request.GET.get('search', '')
-    
+    tag_filter = request.GET.get('tag', '')
+
     # Get food entries for the current user only
     ingredients = FoodEntry.objects.filter(user=request.user)
-    
-    # Filter by search query if provided
+
+    # Filter by search query if provided (search by name only)
     if search_query:
         ingredients = ingredients.filter(name__icontains=search_query)
-    
+
+    # Filter by tag if provided
+    if tag_filter:
+        # Use Python filtering for SQLite compatibility
+        ingredients = [ing for ing in ingredients if tag_filter in ing.tags]
+
     # Calculate days until expiration for each ingredient
     now = timezone.now()
     ingredients_data = []
@@ -46,21 +52,29 @@ def pantry(request):
             'days_left': days_left,
             'image_url': ingredient.image_url,
         })
-    
+
     # Get expiring ingredients (3 days or less)
     expiring_ingredients = [ing for ing in ingredients_data if ing['days_left'] <= 3]
-    
+
+    # Get unique tags from all user's ingredients for the dropdown
+    all_user_ingredients = FoodEntry.objects.filter(user=request.user)
+    all_tags = set()
+    for ing in all_user_ingredients:
+        if ing.tags:
+            all_tags.update(ing.tags)
+    available_tags = sorted(list(all_tags))
+
     # Get unique categories
     categories = set()
     for ing in ingredients_data:
         if ing['tags']:
             categories.update(ing['tags'])
-    
+
     # Calculate stats
     total_items = len(ingredients_data)
     expiring_count = len(expiring_ingredients)
     categories_count = len(categories)
-    
+
     context = {
         'ingredients': ingredients_data,
         'expiring_ingredients': expiring_ingredients,
@@ -68,8 +82,10 @@ def pantry(request):
         'expiring_count': expiring_count,
         'categories_count': categories_count,
         'search_query': search_query,
+        'tag_filter': tag_filter,
+        'available_tags': available_tags,
     }
-    
+
     return render(request, 'pantry.html', context)
 
 @login_required
