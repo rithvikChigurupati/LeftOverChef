@@ -70,7 +70,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
           id="nickname"
           name="nickname"
           class="form-control"
-          value="{{ user.profile.nickname }}"
+          value="{{ user.profile.nickname|default:'' }}"
           placeholder="Enter your nickname or handle"
         />
         <small class="form-text text-muted">
@@ -87,7 +87,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
           rows="4"
           maxlength="300"
           placeholder="Tell your teammates and peers a little bit about yourself"
-        >{{ user.profile.short_bio }}</textarea>
+        >{{ user.profile.short_bio|default:'' }}</textarea>
         <small class="form-text text-muted">
           A brief description about yourself that will appear on your profile.
         </small>
@@ -101,7 +101,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
           rows="4"
           maxlength="500"
           placeholder="Share your interests in sustainability and eco-friendly cooking"
-        >{{ user.profile.sustainability_interests }}</textarea>
+        >{{ user.profile.sustainability_interests|default:'' }}</textarea>
         <small class="form-text text-muted">
           Let others know about your sustainability interests!
         </small>
