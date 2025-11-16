@@ -12,4 +12,5 @@ urlpatterns = [
     path("settings/", views.settings_view, name="settings"),
     path("delete-profile-image/", views.delete_profile_image, name="delete_profile_image"),
     path("delete/", views.delete_account, name="delete_account"),
+    path("onboarding/", views.onboarding_view, name="onboarding"),
 ]

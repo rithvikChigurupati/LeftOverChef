@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Welcome - First Time Setup{% endblock %}
+
+{% block content %}
+<div class="onboarding-container">
+  <h2>Welcome to LeftOverChef!</h2>
+  <p>Let's personalize your experience to match your interests and values.</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label><input type="checkbox" name="vegetarian" {% if settings.vegetarian %}checked{% endif %}> Vegetarian</label><br>
+      <label><input type="checkbox" name="vegan" {% if settings.vegan %}checked{% endif %}> Vegan</label><br>
+      <label><input type="checkbox" name="gluten_free" {% if settings.gluten_free %}checked{% endif %}> Gluten-Free</label><br>
+      <label><input type="checkbox" name="sustainability" {% if settings.sustainability %}checked{% endif %}> Prioritize Sustainable Choices</label>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Continue</button>
+  </form>
+</div>
+{% endblock %}

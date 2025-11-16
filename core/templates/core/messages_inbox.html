@@ -47,11 +47,11 @@
                                     {% if conv.other_participants %}
                                         {{ conv.other_participants.0.username }}
                                     {% else %}
-                                        Unknown User
+                                        Leftover Chef
                                     {% endif %}
                                 {% endif %}
                             </h3>
-                            <span class="conversation-time">
+                            <span class="conversation-time" data-utc-time-relative="{{ conv.latest_message.created_at|date:'c' }}">
                                 {{ conv.latest_message.created_at|timesince }} ago
                             </span>
                         </div>

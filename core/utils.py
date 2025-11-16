@@ -3,7 +3,10 @@ import os
 from django.conf import settings
 from django.core.files.uploadedfile import InMemoryUploadedFile
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
+from django.utils import timezone
+from .models import FoodEntry, MessageEntry
+import re
 
 
 def upload_image_to_s3(image_file, folder="food-images"):
@@ -104,3 +107,123 @@ def delete_image_from_s3(image_url):
     except Exception as e:
         print(f"Error deleting image from S3: {str(e)}")
         return False
+
+
+def check_and_notify_expiring_ingredients(user=None, days_threshold=3):
+    """
+    Check for ingredients that are about to expire and send notification messages.
+    
+    Args:
+        user: Specific user to check (if None, checks all users)
+        days_threshold: Number of days before expiration to notify (default: 3)
+    
+    Returns:
+        dict: Summary of notifications sent
+    """
+    from django.contrib.auth.models import User as DjangoUser
+    
+    now = timezone.now()
+    expiration_cutoff = now + timedelta(days=days_threshold)
+    
+    # Get users to check
+    if user:
+        users_to_check = [user]
+    else:
+        users_to_check = DjangoUser.objects.all()
+    
+    notifications_sent = 0
+    users_notified = []
+    
+    for user_obj in users_to_check:
+        # Get ingredients expiring within the threshold
+        expiring_ingredients = FoodEntry.objects.filter(
+            user=user_obj,
+            expire_date__lte=expiration_cutoff,
+            expire_date__gte=now  # Not already expired
+        ).order_by('expire_date')
+        
+        if expiring_ingredients.exists():
+            # Create notification message
+            conversation_id = f"system_expiring_{user_obj.id}"
+            
+            # Build message content
+            ingredient_list = []
+            for ingredient in expiring_ingredients:
+                days_left = (ingredient.expire_date - now).days
+                if days_left < 0:
+                    status = "EXPIRED"
+                elif days_left == 0:
+                    status = "expires TODAY"
+                elif days_left == 1:
+                    status = "expires TOMORROW"
+                else:
+                    status = f"expires in {days_left} days"
+                
+                ingredient_list.append(f"• {ingredient.name} ({ingredient.size}) - {status}")
+            
+            if len(ingredient_list) == 1:
+                message_content = f"⚠️ Ingredient Expiration Alert\n\nYou have 1 ingredient that's about to expire:\n\n" + "\n".join(ingredient_list)
+            else:
+                message_content = f"⚠️ Ingredient Expiration Alert\n\nYou have {len(ingredient_list)} ingredients that are about to expire:\n\n" + "\n".join(ingredient_list)
+            
+            message_content += f"\n\nVisit your pantry to manage these ingredients before they expire!"
+            
+            # Check if there's already a recent notification for this user
+            existing_notification = MessageEntry.objects.filter(
+                conversation_id=conversation_id,
+                sender=user_obj
+            ).order_by('-created_at').first()
+            
+            # Get current expiring ingredient IDs
+            current_ingredient_ids = set(expiring_ingredients.values_list('id', flat=True))
+            
+            # Determine if we should update/create notification
+            should_update = True
+            
+            if existing_notification:
+                time_since_last = now - existing_notification.created_at
+                
+                # If notification is very recent (less than 1 hour), check if list changed
+                if time_since_last < timedelta(hours=1):
+                    # Try to extract ingredient IDs from existing message content
+                    # Look for ingredient names in the message to determine if list changed
+                    existing_content = existing_notification.content
+                    existing_ingredient_names = set()
+                    
+                    # Extract ingredient names from message (format: "• {name} ({size})")
+                    matches = re.findall(r'•\s+([^(]+)\s+\(', existing_content)
+                    existing_ingredient_names = {name.strip() for name in matches}
+                    
+                    # Get current ingredient names
+                    current_ingredient_names = {ing.name for ing in expiring_ingredients}
+                    
+                    # If the ingredient names are the same, don't update (avoid spam)
+                    if existing_ingredient_names == current_ingredient_names:
+                        should_update = False
+            
+            if should_update:
+                # Create or update the notification message
+                if existing_notification and (now - existing_notification.created_at) < timedelta(hours=24):
+                    # Update existing message
+                    existing_notification.content = message_content
+                    existing_notification.save()
+                    # Mark as unread so user sees the update
+                    existing_notification.is_read.remove(user_obj)
+                    message = existing_notification
+                else:
+                    # Create new message
+                    message = MessageEntry.objects.create(
+                        sender=user_obj,
+                        content=message_content,
+                        conversation_id=conversation_id,
+                        is_group=False
+                    )
+                    message.participants.add(user_obj)
+                
+                notifications_sent += 1
+                users_notified.append(user_obj.username)
+    
+    return {
+        'notifications_sent': notifications_sent,
+        'users_notified': users_notified
+    }

@@ -18,6 +18,11 @@ def login_view(request):
             user = authenticate(request, username=username, password=password)
             if user is not None:
                 login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+
+                # 🔹 Check if onboarding is done
+                if not hasattr(user, "profile") or not user.profile.has_completed_onboarding:
+                    return redirect("auth:onboarding")
+
                 messages.success(request, "Successfully logged in!")
                 return redirect("core:pantry")
             else:
@@ -26,6 +31,7 @@ def login_view(request):
             messages.error(request, "Please fill in all fields.")
 
     return render(request, "auth/login.html")
+
 
 
 def logout_view(request):
@@ -55,13 +61,16 @@ def register_view(request):
 
         user = User.objects.create_user(username=username, email=email, password=password)
         profile = UserProfile.objects.create(user=user, role="user")
-        UserSettings.objects.create(profile=profile)  # Initialize settings
+        UserSettings.objects.create(profile=profile)
 
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, "Account created successfully!")
-        return redirect("core:pantry")
+
+        # 🔹 Send new user to onboarding
+        return redirect("auth:onboarding")
 
     return render(request, "auth/register.html")
+
 
 
 # ---------- PROFILE & SETTINGS ---------- #
@@ -197,3 +206,22 @@ def delete_account(request):
         return redirect("auth:login")
 
     return render(request, "auth/delete_confirm.html")
+
+@login_required
+def onboarding_view(request):
+    profile = request.user.profile
+    settings, _ = UserSettings.objects.get_or_create(profile=profile)
+
+    if request.method == "POST":
+        # Collect first-time setup data
+        settings.vegetarian = "vegetarian" in request.POST
+        settings.vegan = "vegan" in request.POST
+        settings.gluten_free = "gluten_free" in request.POST
+        settings.sustainability = request.POST.get("sustainability") == "on"
+        settings.save()
+        profile.has_completed_onboarding = True
+        profile.save()
+        return redirect("core:pantry")
+
+    return render(request, "auth/onboarding.html", {"settings": settings})
+
