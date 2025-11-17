@@ -1,0 +1,456 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Import Recipes - LeftOverChef{% endblock %}
+
+{% block extra_css %}
+<style>
+  .import-page {
+    min-height: 100vh;
+    background-color: #f8f9fa;
+    padding: 2rem 20px;
+  }
+
+  .import-container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .import-header {
+    margin-bottom: 2rem;
+  }
+
+  .import-header h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: #1a1a1a;
+  }
+
+  .import-header p {
+    color: #6c757d;
+    font-size: 1rem;
+  }
+
+  .admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: #354f1f;
+    color: white;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+  }
+
+  .admin-badge i {
+    font-size: 1rem;
+  }
+
+  .import-card {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  .form-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 0.5rem;
+  }
+
+  .json-textarea {
+    width: 100%;
+    min-height: 400px;
+    padding: 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    resize: vertical;
+  }
+
+  .json-textarea:focus {
+    outline: none;
+    border-color: #354f1f;
+    box-shadow: 0 0 0 3px rgba(53, 79, 31, 0.1);
+  }
+
+  .button-group {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .btn-import {
+    padding: 0.75rem 1.5rem;
+    background-color: #354f1f;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-import:hover {
+    background-color: #2a3f18;
+  }
+
+  .btn-import:disabled {
+    background-color: #adb5bd;
+    cursor: not-allowed;
+  }
+
+  .btn-clear {
+    padding: 0.75rem 1.5rem;
+    background-color: white;
+    color: #6c757d;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-clear:hover {
+    background-color: #f8f9fa;
+  }
+
+  .alert {
+    padding: 1rem;
+    border-radius: 6px;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .alert.show {
+    display: block;
+  }
+
+  .alert-success {
+    background-color: #d1e7dd;
+    border: 1px solid #badbcc;
+    color: #0f5132;
+  }
+
+  .alert-error {
+    background-color: #f8d7da;
+    border: 1px solid #f5c2c7;
+    color: #842029;
+  }
+
+  .alert-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .error-list {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1.5rem;
+  }
+
+  .error-list li {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .example-section {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 1.5rem;
+  }
+
+  .example-section h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #1a1a1a;
+  }
+
+  .example-code {
+    background-color: #1a1a1a;
+    color: #f8f9fa;
+    padding: 1rem;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.75rem;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .info-box {
+    background-color: #cff4fc;
+    border: 1px solid #9eeaf9;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .info-box ul {
+    margin: 0.5rem 0 0 0;
+    padding-left: 1.5rem;
+  }
+
+  .info-box li {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    color: #055160;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="import-page">
+  <div class="import-container">
+    <div class="import-header">
+      <div class="admin-badge">
+        <i class="fas fa-shield-alt"></i>
+        <span>Admin Only</span>
+      </div>
+      <h1>Bulk Import Recipes</h1>
+      <p>Import multiple recipes at once by pasting a JSON string</p>
+    </div>
+
+    <!-- Alert Messages -->
+    <div id="alertSuccess" class="alert alert-success">
+      <div class="alert-title">
+        <i class="fas fa-check-circle"></i>
+        Success!
+      </div>
+      <div id="successMessage"></div>
+    </div>
+
+    <div id="alertError" class="alert alert-error">
+      <div class="alert-title">
+        <i class="fas fa-exclamation-circle"></i>
+        Error
+      </div>
+      <div id="errorMessage"></div>
+    </div>
+
+    <!-- Info Box -->
+    <div class="info-box">
+      <strong><i class="fas fa-info-circle"></i> Instructions:</strong>
+      <ul>
+        <li>Paste your recipe JSON data in the text area below</li>
+        <li>The JSON must contain a "recipes" array</li>
+        <li>Each recipe should have: name, ingredients (array of objects with name & quantity), instructions, and image_url</li>
+        <li>Click "Import Recipes" to process the data</li>
+      </ul>
+    </div>
+
+    <!-- Import Form -->
+    <div class="import-card">
+      <div class="form-section">
+        <label class="form-label" for="jsonInput">
+          Recipe JSON Data
+        </label>
+        <textarea
+          id="jsonInput"
+          class="json-textarea"
+          placeholder="Paste your JSON data here..."
+        ></textarea>
+      </div>
+
+      <div class="button-group">
+        <button class="btn-import" onclick="importRecipes()">
+          <i class="fas fa-upload"></i>
+          Import Recipes
+        </button>
+        <button class="btn-clear" onclick="clearForm()">
+          <i class="fas fa-eraser"></i>
+          Clear
+        </button>
+        <a href="{% url 'core:recipe_list' %}" class="btn-clear">
+          <i class="fas fa-arrow-left"></i>
+          Back to Recipes
+        </a>
+      </div>
+    </div>
+
+    <!-- Example Section -->
+    <div class="example-section">
+      <h3><i class="fas fa-code"></i> Example JSON Format</h3>
+      <div class="example-code">{
+  "recipes": [
+    {
+      "name": "Chocolate Cheesecake",
+      "ingredients": [
+        {
+          "name": "Chocolate",
+          "quantity": "2 cups"
+        },
+        {
+          "name": "Cream Cheese",
+          "quantity": "1 cup"
+        },
+        {
+          "name": "Sugar",
+          "quantity": "1 cup"
+        }
+      ],
+      "instructions": "Preheat oven to 350 degrees F (175 degrees C). In a medium bowl, mix together the chocolate and cream cheese. Bake in the preheated oven for 30 minutes, or until the center is set.",
+      "image_url": "https://example.com/chocolate-cheesecake.jpg"
+    },
+    {
+      "name": "Vanilla Cake",
+      "ingredients": [
+        {
+          "name": "Flour",
+          "quantity": "2 cups"
+        },
+        {
+          "name": "Sugar",
+          "quantity": "1.5 cups"
+        },
+        {
+          "name": "Butter",
+          "quantity": "1/2 cup"
+        },
+        {
+          "name": "Eggs",
+          "quantity": "3"
+        },
+        {
+          "name": "Vanilla Extract",
+          "quantity": "2 teaspoons"
+        }
+      ],
+      "instructions": "Preheat oven to 350°F. Mix dry ingredients. Cream butter and sugar. Add eggs and vanilla. Combine with dry ingredients. Bake for 30-35 minutes.",
+      "image_url": "https://example.com/vanilla-cake.jpg"
+    }
+  ]
+}</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  function showSuccess(message, errors = []) {
+    const successAlert = document.getElementById('alertSuccess');
+    const successMessage = document.getElementById('successMessage');
+    const errorAlert = document.getElementById('alertError');
+
+    let messageHtml = message;
+
+    if (errors.length > 0) {
+      messageHtml += '<ul class="error-list">';
+      errors.forEach(error => {
+        messageHtml += `<li>${error}</li>`;
+      });
+      messageHtml += '</ul>';
+    }
+
+    successMessage.innerHTML = messageHtml;
+    successAlert.classList.add('show');
+    errorAlert.classList.remove('show');
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showError(message) {
+    const errorAlert = document.getElementById('alertError');
+    const errorMessage = document.getElementById('errorMessage');
+    const successAlert = document.getElementById('alertSuccess');
+
+    errorMessage.textContent = message;
+    errorAlert.classList.add('show');
+    successAlert.classList.remove('show');
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function hideAlerts() {
+    document.getElementById('alertSuccess').classList.remove('show');
+    document.getElementById('alertError').classList.remove('show');
+  }
+
+  async function importRecipes() {
+    const jsonInput = document.getElementById('jsonInput');
+    const jsonData = jsonInput.value.trim();
+
+    if (!jsonData) {
+      showError('Please paste JSON data before importing.');
+      return;
+    }
+
+    // Validate JSON syntax first
+    try {
+      JSON.parse(jsonData);
+    } catch (e) {
+      showError(`Invalid JSON syntax: ${e.message}`);
+      return;
+    }
+
+    // Disable button during import
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
+
+    try {
+      const csrftoken = getCookie('csrftoken');
+      const response = await fetch('{% url "core:recipe_import" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify({
+          json_data: jsonData
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        showSuccess(data.message, data.errors);
+        jsonInput.value = '';
+      } else {
+        showError(data.error);
+      }
+    } catch (error) {
+      showError(`Failed to import recipes: ${error.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-upload"></i> Import Recipes';
+    }
+  }
+
+  function clearForm() {
+    document.getElementById('jsonInput').value = '';
+    hideAlerts();
+  }
+</script>
+{% endblock %}

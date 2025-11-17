@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import FoodEntry
+from .models import FoodEntry, Recipe
 
 # Register your models here.
 
@@ -10,3 +10,10 @@ class FoodEntryAdmin(admin.ModelAdmin):
     search_fields = ('name', 'tags', 'user__username')
     ordering = ('-expire_date',)
     list_select_related = ('user',)
+
+
+@admin.register(Recipe)
+class RecipeAdmin(admin.ModelAdmin):
+    list_display = ('name', 'created_at', 'updated_at')
+    search_fields = ('name', 'ingredients')
+    ordering = ('-created_at',)

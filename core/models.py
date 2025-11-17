@@ -183,7 +183,7 @@ class MessageEntry(models.Model):
         ).exclude(
             sender=user
         )
-        
+
         # System notifications (include even if sent by user, if conversation_id starts with "system_")
         system_unread = cls.objects.filter(
             participants=user,
@@ -191,6 +191,36 @@ class MessageEntry(models.Model):
         ).exclude(
             is_read=user
         )
-        
+
         # Combine both queries
         return (regular_unread | system_unread).distinct().count()
+
+
+class Recipe(models.Model):
+    """
+    Recipe model for storing cooking recipes.
+    """
+    name = models.CharField(max_length=255)
+    ingredients = models.JSONField(
+        default=list,
+        help_text="List of ingredient names"
+    )
+    quantity = models.JSONField(
+        default=list,
+        help_text="List of quantities matching ingredients by index"
+    )
+    instructions = models.TextField(help_text="Cooking instructions")
+    image_url = models.URLField(
+        blank=True,
+        null=True,
+        help_text="URL of the recipe image"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.name}"
+
+    class Meta:
+        ordering = ["-updated_at"]
+

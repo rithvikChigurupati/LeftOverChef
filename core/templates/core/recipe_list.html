@@ -1,0 +1,638 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Recipes - LeftOverChef{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Recipe page styles */
+  .recipe-page {
+    min-height: 100vh;
+    background-color: #f8f9fa;
+  }
+
+  .recipe-header {
+    margin-bottom: 2rem;
+  }
+
+  .recipe-header h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: #1a1a1a;
+  }
+
+  .recipe-header p {
+    color: #6c757d;
+    font-size: 1rem;
+  }
+
+  /* Actions Bar */
+  .actions-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (min-width: 576px) {
+    .actions-bar {
+      flex-direction: row;
+    }
+  }
+
+  .search-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+    font-size: 0.875rem;
+  }
+
+  .search-input {
+    padding-left: 2.5rem;
+    width: 100%;
+    height: 42px;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+
+  .search-input:focus {
+    outline: none;
+    border-color: #354f1f;
+    box-shadow: 0 0 0 3px rgba(53, 79, 31, 0.1);
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .stat-card {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1.5rem 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-value.text-success {
+    color: #354f1f;
+  }
+
+  .stat-value.text-primary {
+    color: #354f1f;
+  }
+
+  .stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+  }
+
+  /* Recipes Grid */
+  .recipes-grid {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 576px) {
+    .recipes-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 992px) {
+    .recipes-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .recipe-card {
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: box-shadow 0.2s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .recipe-card:hover {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+  }
+
+  .recipe-card.has-matches {
+    border: 2px solid #354f1f;
+  }
+
+  .recipe-image {
+    width: 100%;
+    height: 200px;
+    background-color: #e9ecef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .recipe-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .recipe-image-placeholder {
+    color: #adb5bd;
+    font-size: 3rem;
+  }
+
+  .recipe-content {
+    padding: 1.25rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .recipe-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: #1a1a1a;
+  }
+
+  .recipe-match-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background-color: #354f1f;
+    color: white;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+  }
+
+  .recipe-match-badge i {
+    font-size: 1rem;
+  }
+
+  .recipe-ingredients {
+    margin-bottom: 1rem;
+    flex: 1;
+  }
+
+  .recipe-ingredients-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #6c757d;
+    margin-bottom: 0.5rem;
+  }
+
+  .ingredients-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .ingredients-list li {
+    font-size: 0.875rem;
+    color: #495057;
+    padding: 0.25rem 0;
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+  }
+
+  .ingredients-list li i {
+    color: #354f1f;
+    margin-top: 0.25rem;
+    font-size: 0.625rem;
+  }
+
+  .ingredient-match {
+    color: #354f1f;
+    font-weight: 600;
+  }
+
+  .recipe-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid #e9ecef;
+  }
+
+  .recipe-ingredients-count {
+    font-size: 0.875rem;
+    color: #6c757d;
+  }
+
+  .btn-view-recipe {
+    padding: 0.5rem 1rem;
+    background-color: #354f1f;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-view-recipe:hover {
+    background-color: #2a3f18;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+  }
+
+  .empty-state i {
+    font-size: 4rem;
+    color: #adb5bd;
+    margin-bottom: 1rem;
+  }
+
+  .empty-state p {
+    color: #6c757d;
+    font-size: 1.125rem;
+    margin-bottom: 1rem;
+  }
+
+  /* Recipe Detail Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    overflow-y: auto;
+    padding: 2rem 1rem;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+    align-items: start;
+    justify-content: center;
+  }
+
+  .modal-dialog {
+    background: white;
+    border-radius: 8px;
+    max-width: 700px;
+    width: 100%;
+    margin: auto;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .modal-header {
+    padding: 1.5rem 1.25rem;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #6c757d;
+    padding: 0;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-close:hover {
+    color: #1a1a1a;
+  }
+
+  .modal-body {
+    padding: 1.25rem;
+  }
+
+  .recipe-detail-image {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .recipe-detail-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .recipe-detail-section h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: #1a1a1a;
+  }
+
+  .ingredients-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ingredients-table tr {
+    border-bottom: 1px solid #e9ecef;
+  }
+
+  .ingredients-table td {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .ingredients-table td:first-child {
+    width: 30%;
+    color: #6c757d;
+  }
+
+  .ingredients-table td:last-child {
+    color: #1a1a1a;
+  }
+
+  .instructions-text {
+    white-space: pre-line;
+    line-height: 1.6;
+    color: #495057;
+    font-size: 0.875rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="recipe-page">
+  <main class="container" style="padding: 2rem 20px; max-width: 1200px">
+    <!-- Header -->
+    <div class="recipe-header">
+      <h1>Recipe Ideas</h1>
+      <p>Find delicious recipes using your leftover ingredients</p>
+    </div>
+
+    <!-- Actions Bar -->
+    <div class="actions-bar">
+      <div class="search-wrapper">
+        <i class="fas fa-search search-icon"></i>
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search recipes by name..."
+          id="searchInput"
+          oninput="handleSearch()"
+        />
+      </div>
+      {% if is_admin %}
+      <div class="action-buttons">
+        <a href="{% url 'core:recipe_import' %}" class="btn-view-recipe" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-upload"></i>
+          Import Recipes
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">{{ total_recipes }}</div>
+        <div class="stat-label">Total Recipes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value text-success">{{ recipes_with_matches }}</div>
+        <div class="stat-label">Recipes You Can Make</div>
+      </div>
+    </div>
+
+    <!-- Recipes Grid -->
+    {% if recipes_data %}
+    <div class="recipes-grid" id="recipesGrid">
+      {% for data in recipes_data %}
+      <div class="recipe-card {% if data.match_count > 0 %}has-matches{% endif %}" data-recipe-name="{{ data.recipe.name|lower }}">
+        <div class="recipe-image">
+          {% if data.recipe.image_url %}
+          <img src="{{ data.recipe.image_url }}" alt="{{ data.recipe.name }}" />
+          {% else %}
+          <i class="fas fa-utensils recipe-image-placeholder"></i>
+          {% endif %}
+        </div>
+        <div class="recipe-content">
+          <h3 class="recipe-title">{{ data.recipe.name }}</h3>
+
+          {% if data.match_count > 0 %}
+          <div class="recipe-match-badge">
+            <i class="fas fa-check-circle"></i>
+            <span>{{ data.match_count }}/{{ data.total_ingredients }} ingredients available ({{ data.match_percentage|floatformat:0 }}%)</span>
+          </div>
+          {% endif %}
+
+          <div class="recipe-ingredients">
+            <div class="recipe-ingredients-title">Ingredients:</div>
+            <ul class="ingredients-list">
+              {% for ingredient in data.recipe.ingredients|slice:":5" %}
+              <li {% if ingredient in data.matching_ingredients %}class="ingredient-match"{% endif %}>
+                <i class="fas fa-circle"></i>
+                <span>{{ ingredient }}</span>
+              </li>
+              {% endfor %}
+              {% if data.total_ingredients > 5 %}
+              <li style="color: #6c757d; font-style: italic;">
+                <i class="fas fa-ellipsis-h"></i>
+                <span>and {{ data.total_ingredients|add:"-5" }} more...</span>
+              </li>
+              {% endif %}
+            </ul>
+          </div>
+
+          <div class="recipe-meta">
+            <span class="recipe-ingredients-count">
+              <i class="fas fa-list"></i> {{ data.total_ingredients }} ingredients
+            </span>
+            <button class="btn-view-recipe" onclick="viewRecipe({{ data.recipe.id }})">
+              View Recipe
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" id="emptyState">
+      <i class="fas fa-search"></i>
+      <p>No recipes found</p>
+    </div>
+    {% endif %}
+
+    <!-- Search Empty State (hidden by default) -->
+    <div class="empty-state" id="searchEmptyState" style="display: none;">
+      <i class="fas fa-search"></i>
+      <p>No recipes match your search</p>
+      <p style="font-size: 0.875rem; color: #6c757d;">Try a different search term</p>
+    </div>
+  </main>
+
+  <!-- Recipe Detail Modal -->
+  <div class="modal-overlay" id="recipeModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalRecipeTitle">Recipe Details</h2>
+        <button class="modal-close" onclick="closeRecipeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalRecipeBody">
+        <!-- Recipe details will be loaded here -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Frontend search functionality
+  function handleSearch() {
+    const searchInput = document.getElementById('searchInput');
+    const query = searchInput.value.toLowerCase().trim();
+    const recipesGrid = document.getElementById('recipesGrid');
+    const recipeCards = document.querySelectorAll('.recipe-card');
+    const searchEmptyState = document.getElementById('searchEmptyState');
+
+    let visibleCount = 0;
+
+    // Filter recipe cards
+    recipeCards.forEach(card => {
+      const recipeName = card.getAttribute('data-recipe-name');
+      if (recipeName.includes(query)) {
+        card.style.display = '';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    // Show/hide search empty state
+    if (recipesGrid) {
+      if (visibleCount === 0 && query !== '') {
+        recipesGrid.style.display = 'none';
+        searchEmptyState.style.display = 'block';
+      } else {
+        recipesGrid.style.display = '';
+        searchEmptyState.style.display = 'none';
+      }
+    }
+  }
+
+  // View recipe details
+  function viewRecipe(recipeId) {
+    // Fetch recipe details
+    fetch(`/dashboard/recipes/${recipeId}/`)
+      .then(response => response.json())
+      .then(data => {
+        const modal = document.getElementById('recipeModal');
+        const title = document.getElementById('modalRecipeTitle');
+        const body = document.getElementById('modalRecipeBody');
+
+        title.textContent = data.name;
+
+        let ingredientsHtml = '<table class="ingredients-table">';
+        for (let i = 0; i < data.ingredients.length; i++) {
+          const ingredient = data.ingredients[i];
+          const quantity = data.quantity[i] || '';
+          const isMatch = data.matching_ingredients.includes(ingredient);
+          const matchClass = isMatch ? 'class="ingredient-match"' : '';
+          ingredientsHtml += `
+            <tr>
+              <td>${quantity}</td>
+              <td ${matchClass}>${ingredient} ${isMatch ? '<i class="fas fa-check" style="color: #354f1f;"></i>' : ''}</td>
+            </tr>
+          `;
+        }
+        ingredientsHtml += '</table>';
+
+        body.innerHTML = `
+          ${data.image_url ? `<img src="${data.image_url}" class="recipe-detail-image" alt="${data.name}" />` : ''}
+
+          <div class="recipe-detail-section">
+            <h3>Ingredients</h3>
+            ${ingredientsHtml}
+          </div>
+
+          <div class="recipe-detail-section">
+            <h3>Instructions</h3>
+            <div class="instructions-text">${data.instructions}</div>
+          </div>
+        `;
+
+        modal.classList.add('active');
+      })
+      .catch(error => {
+        console.error('Error fetching recipe:', error);
+        alert('Failed to load recipe details');
+      });
+  }
+
+  function closeRecipeModal() {
+    const modal = document.getElementById('recipeModal');
+    modal.classList.remove('active');
+  }
+
+  // Close modal on overlay click
+  document.getElementById('recipeModal').addEventListener('click', function(event) {
+    if (event.target === this) {
+      closeRecipeModal();
+    }
+  });
+
+  // Close modal on escape key
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      closeRecipeModal();
+    }
+  });
+</script>
+{% endblock %}
