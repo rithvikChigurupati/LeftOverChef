@@ -16,7 +16,7 @@
                     <i class="fas fa-box"></i>
                     <span>My Pantry</span>
                 </a>
-                <a href="#" class="nav-link">
+                <a href="{% url 'core:recipe_list' %}" class="nav-link">
                     <i class="fas fa-book"></i>
                     <span>Recipes</span>
                 </a>
@@ -37,11 +37,21 @@
                     <span>Admin</span>
                 </a>
                 {% endif %}
-                <div class="user-info">
+                <div class="user-info" id="userDropdown">
                     <div class="user-avatar">
                         {{ user.username|slice:":2"|upper }}
                     </div>
                     <span class="user-name">{{ user.profile.display_name }}</span>
+                    <div class="dropdown-menu" id="dropdownMenu">
+                        <a href="{% url 'auth:settings' %}" class="dropdown-item">
+                            <i class="fas fa-cog"></i>
+                            Profile Settings
+                        </a>
+                        <a href="{% url 'auth:logout' %}" class="dropdown-item">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Sign Out
+                        </a>
+                    </div>
                 </div>
             {% else %}
                 <a href="{% url 'auth:login' %}" class="btn btn-ghost">Sign In</a>
@@ -51,3 +61,46 @@
     </div>
 </nav>
 
+<script>
+// Dropdown functionality for user profile
+document.addEventListener('DOMContentLoaded', function() {
+    const userDropdown = document.getElementById('userDropdown');
+    const dropdownMenu = document.getElementById('dropdownMenu');
+    let hideTimeout;
+
+    if (userDropdown && dropdownMenu) {
+        // Show dropdown on hover over user info
+        userDropdown.addEventListener('mouseenter', function() {
+            clearTimeout(hideTimeout);
+            const rect = userDropdown.getBoundingClientRect();
+            dropdownMenu.style.top = (rect.bottom + 10) + 'px';
+            dropdownMenu.style.left = rect.left + 'px';
+            dropdownMenu.style.display = 'block';
+        });
+
+        // Start hide timer when leaving user info
+        userDropdown.addEventListener('mouseleave', function() {
+            hideTimeout = setTimeout(function() {
+                dropdownMenu.style.display = 'none';
+            }, 100);
+        });
+
+        // Keep dropdown visible when hovering over it
+        dropdownMenu.addEventListener('mouseenter', function() {
+            clearTimeout(hideTimeout);
+        });
+
+        // Hide dropdown when leaving the dropdown menu
+        dropdownMenu.addEventListener('mouseleave', function() {
+            dropdownMenu.style.display = 'none';
+        });
+
+        // Hide dropdown when clicking anywhere else
+        document.addEventListener('click', function(event) {
+            if (!userDropdown.contains(event.target) && !dropdownMenu.contains(event.target)) {
+                dropdownMenu.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
