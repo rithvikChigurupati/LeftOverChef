@@ -482,7 +482,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
               expiring in the next 3 days
             </p>
           </div>
-          <a href="#" class="btn btn-primary btn-sm">Find Recipes</a>
+          <a href="{% url 'core:recipe_list' %}" class="btn btn-primary btn-sm">Find Recipes</a>
         </div>
         <div class="expiring-badges">
           {% for ing in expiring_ingredients %}
@@ -586,7 +586,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
               <i class="fas fa-trash"></i>
               Remove
             </button>
-            <a href="#" class="btn btn-primary btn-sm btn-recipes"
+            <a href="{% url 'core:recipe_list' %}" class="btn btn-primary btn-sm btn-recipes"
               >Find Recipes</a
             >
           </div>
