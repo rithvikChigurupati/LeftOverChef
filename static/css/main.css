@@ -429,6 +429,28 @@ body {
     color: #666;
 }
 
+/* Dropdown arrow styling */
+.dropdown-arrow {
+    margin-left: 6px;
+    font-size: 0.7rem;
+    transition: transform 0.2s ease-in-out;
+    color: #444;
+}
+
+/* Rotate when open */
+.dropdown-arrow.open {
+    transform: rotate(180deg);
+}
+
+/* Keep user info aligned */
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .hero h1 {

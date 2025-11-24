@@ -41,8 +41,14 @@
                     <div class="user-avatar">
                         {{ user.username|slice:":2"|upper }}
                     </div>
+
                     <span class="user-name">{{ user.profile.display_name }}</span>
+                    
+                    <!-- DROPDOWN ARROW -->
+                    <i class="fas fa-chevron-down dropdown-arrow" id="dropdownArrow"></i>
+
                     <div class="dropdown-menu" id="dropdownMenu">
+
                         <a href="{% url 'auth:settings' %}" class="dropdown-item">
                             <i class="fas fa-cog"></i>
                             Profile Settings
@@ -69,36 +75,35 @@ document.addEventListener('DOMContentLoaded', function() {
     let hideTimeout;
 
     if (userDropdown && dropdownMenu) {
-        // Show dropdown on hover over user info
-        userDropdown.addEventListener('mouseenter', function() {
+
+        function openMenu() {
             clearTimeout(hideTimeout);
             const rect = userDropdown.getBoundingClientRect();
             dropdownMenu.style.top = (rect.bottom + 10) + 'px';
             dropdownMenu.style.left = rect.left + 'px';
             dropdownMenu.style.display = 'block';
-        });
+            dropdownArrow.classList.add('open');
+        }
 
-        // Start hide timer when leaving user info
-        userDropdown.addEventListener('mouseleave', function() {
-            hideTimeout = setTimeout(function() {
+        function closeMenu() {
+            hideTimeout = setTimeout(() => {
                 dropdownMenu.style.display = 'none';
+                dropdownArrow.classList.remove('open');
             }, 100);
-        });
+        }
 
-        // Keep dropdown visible when hovering over it
-        dropdownMenu.addEventListener('mouseenter', function() {
-            clearTimeout(hideTimeout);
-        });
-
-        // Hide dropdown when leaving the dropdown menu
-        dropdownMenu.addEventListener('mouseleave', function() {
+        userDropdown.addEventListener('mouseenter', openMenu);
+        userDropdown.addEventListener('mouseleave', closeMenu);
+        dropdownMenu.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+        dropdownMenu.addEventListener('mouseleave', () => {
             dropdownMenu.style.display = 'none';
+            dropdownArrow.classList.remove('open');
         });
 
-        // Hide dropdown when clicking anywhere else
         document.addEventListener('click', function(event) {
             if (!userDropdown.contains(event.target) && !dropdownMenu.contains(event.target)) {
                 dropdownMenu.style.display = 'none';
+                dropdownArrow.classList.remove('open');
             }
         });
     }
