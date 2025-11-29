@@ -127,9 +127,6 @@ def settings_view(request):
             image_url = upload_image_to_s3(image_file, folder="profile-images")
             if image_url:
                 profile.profile_image_url = image_url
-                messages.success(request, "Profile image updated successfully!")
-            else:
-                messages.error(request, "Failed to upload profile image.")
 
         # --- Profile Image Visibility ---
         profile.image_visibility = request.POST.get("image_visibility", "public")
@@ -170,7 +167,6 @@ def settings_view(request):
         settings.reminder_time = request.POST.get("reminder_time", "morning")
 
         settings.save()
-        messages.success(request, "Settings updated successfully!")
         return redirect("auth:settings")
 
     return render(request, "auth/settings.html", {"user": request.user, "settings": settings})
