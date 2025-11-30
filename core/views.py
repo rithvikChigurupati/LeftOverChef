@@ -16,8 +16,12 @@ import json
 # Create your views here.
 
 
-def dashboard(request):
-    return render(request, "dashboard.html")
+# def dashboard(request):
+#     return render(request, "dashboard.html")
+
+def landing(request):
+    return render(request, "landing.html")
+
 
 
 @login_required

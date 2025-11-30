@@ -581,7 +581,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
           <div class="ingredient-actions">
             <button
               class="btn btn-remove btn-sm"
-              onclick="deleteIngredient({{ ingredient.id }})"
+              onclick="deleteIngredient('{{ ingredient.id }}')"
             >
               <i class="fas fa-trash"></i>
               Remove

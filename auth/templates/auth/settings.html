@@ -215,5 +215,25 @@
     reader.onload = e => preview.innerHTML = `<img src="${e.target.result}" class="profile-img">`;
     reader.readAsDataURL(input.files[0]);
   }
+
+  function deleteProfileImage() {
+    if (confirm("Are you sure you want to delete your profile image?")) {
+      // Create a form and submit it via POST
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = "{% url 'auth:delete_profile_image' %}";
+      
+      // Add CSRF token
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      const csrfInput = document.createElement('input');
+      csrfInput.type = 'hidden';
+      csrfInput.name = 'csrfmiddlewaretoken';
+      csrfInput.value = csrfToken;
+      form.appendChild(csrfInput);
+      
+      document.body.appendChild(form);
+      form.submit();
+    }
+  }
 </script>
 {% endblock %}
