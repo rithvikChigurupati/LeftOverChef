@@ -105,43 +105,51 @@ def profile_view(request, user_id=None):
 
     # Fetch recent activities (last 10 items)
     recent_activities = []
-    
+
     # Get recent food entries (last 5)
-    recent_food_entries = FoodEntry.objects.filter(user=viewed_user).order_by('-created_at')[:5]
+    recent_food_entries = FoodEntry.objects.filter(user=viewed_user).order_by(
+        "-created_at"
+    )[:5]
     for entry in recent_food_entries:
-        recent_activities.append({
-            'type': 'food_entry',
-            'icon': 'fa-utensils',
-            'text': f"Added {entry.name} ({entry.size}) to pantry",
-            'time': entry.created_at,
-            'url': None,  # Could link to pantry view
-        })
-    
+        recent_activities.append(
+            {
+                "type": "food_entry",
+                "icon": "fa-utensils",
+                "text": f"Added {entry.name} ({entry.size}) to pantry",
+                "time": entry.created_at,
+                "url": None,  # Could link to pantry view
+            }
+        )
+
     # Get recent messages sent (last 5)
-    recent_messages = MessageEntry.objects.filter(sender=viewed_user).order_by('-created_at')[:5]
+    recent_messages = MessageEntry.objects.filter(sender=viewed_user).order_by(
+        "-created_at"
+    )[:5]
     for message in recent_messages:
         # Get recipient names (excluding sender)
         recipients = message.participants.exclude(id=viewed_user.id)[:2]
         recipient_names = ", ".join([r.username for r in recipients])
         if message.participants.exclude(id=viewed_user.id).count() > 2:
             recipient_names += "..."
-        
+
         activity_text = "Sent a message"
         if message.is_group:
             activity_text += " to group"
         elif recipient_names:
             activity_text += f" to {recipient_names}"
-        
-        recent_activities.append({
-            'type': 'message',
-            'icon': 'fa-envelope',
-            'text': activity_text,
-            'time': message.created_at,
-            'url': None,  # Could link to conversation
-        })
-    
+
+        recent_activities.append(
+            {
+                "type": "message",
+                "icon": "fa-envelope",
+                "text": activity_text,
+                "time": message.created_at,
+                "url": None,  # Could link to conversation
+            }
+        )
+
     # Sort all activities by time (most recent first) and take top 10
-    recent_activities.sort(key=lambda x: x['time'], reverse=True)
+    recent_activities.sort(key=lambda x: x["time"], reverse=True)
     recent_activities = recent_activities[:10]
 
     context = {
