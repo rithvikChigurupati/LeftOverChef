@@ -465,6 +465,66 @@ LeftOverChef{% endblock %} {% block extra_css %}
   .btn-outline:hover {
     background: #f8f9fa;
   }
+
+  /* Delete Confirmation Modal */
+  .delete-modal-dialog {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 400px;
+    pointer-events: all;
+  }
+
+  .delete-modal-body {
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .delete-icon {
+    width: 4rem;
+    height: 4rem;
+    margin: 0 auto 1rem;
+    background-color: rgba(220, 53, 69, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #dc3545;
+    font-size: 2rem;
+  }
+
+  .delete-modal-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #1a1a1a;
+  }
+
+  .delete-modal-message {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-bottom: 0;
+    line-height: 1.5;
+  }
+
+  .delete-modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #dee2e6;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+  }
+
+  .btn-danger {
+    background-color: #dc3545;
+    color: white;
+    border: 1px solid #dc3545;
+  }
+
+  .btn-danger:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+  }
 </style>
 {% endblock %} {% block content %}
 <div class="pantry-page">
@@ -591,7 +651,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
           <div class="ingredient-actions">
             <button
               class="btn btn-remove btn-sm"
-              onclick="deleteIngredient('{{ ingredient.id }}')"
+              onclick="openDeleteModal('{{ ingredient.id }}', '{{ ingredient.name|escapejs }}')"
             >
               <i class="fas fa-trash"></i>
               Remove
@@ -712,6 +772,30 @@ LeftOverChef{% endblock %} {% block extra_css %}
           onclick="document.getElementById('addIngredientForm').requestSubmit()"
         >
           Add Ingredient
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-dialog delete-modal-dialog">
+      <div class="delete-modal-body">
+        <div class="delete-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h3 class="delete-modal-title">Remove Ingredient?</h3>
+        <p class="delete-modal-message">
+          Are you sure you want to remove <strong id="deleteIngredientName"></strong> from your pantry? This action cannot be undone.
+        </p>
+      </div>
+      <div class="delete-modal-footer">
+        <button class="btn btn-outline" onclick="closeDeleteModal()">
+          Cancel
+        </button>
+        <button class="btn btn-danger" onclick="confirmDelete()">
+          <i class="fas fa-trash"></i>
+          Remove
         </button>
       </div>
     </div>
@@ -849,10 +933,26 @@ LeftOverChef{% endblock %} {% block extra_css %}
     }
   }
 
-  async function deleteIngredient(ingredientId) {
-    if (!confirm("Are you sure you want to remove this ingredient?")) {
+  let pendingDeleteId = null;
+
+  function openDeleteModal(ingredientId, ingredientName) {
+    pendingDeleteId = ingredientId;
+    document.getElementById("deleteIngredientName").textContent = ingredientName;
+    document.getElementById("deleteModal").classList.add("active");
+  }
+
+  function closeDeleteModal() {
+    document.getElementById("deleteModal").classList.remove("active");
+    pendingDeleteId = null;
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteId) {
       return;
     }
+
+    const ingredientId = pendingDeleteId;
+    closeDeleteModal();
 
     const csrftoken = getCookie("csrftoken");
 
@@ -896,6 +996,16 @@ LeftOverChef{% endblock %} {% block extra_css %}
       // Only close if clicking directly on the overlay, not its children
       if (event.target.id === "addModal") {
         closeAddModal();
+      }
+    });
+
+  // Close delete modal when clicking outside
+  document
+    .getElementById("deleteModal")
+    ?.addEventListener("click", function (event) {
+      // Only close if clicking directly on the overlay, not its children
+      if (event.target.id === "deleteModal") {
+        closeDeleteModal();
       }
     });
 </script>
