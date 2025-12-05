@@ -15,9 +15,9 @@
 
   <!-- Settings Tabs -->
   <div class="settings-tabs">
-    <button class="settings-tab active" onclick="showSettingsTab('account')">Account</button>
-    <button class="settings-tab" onclick="showSettingsTab('preferences')">Preferences</button>
-    <button class="settings-tab" onclick="showSettingsTab('notifications')">Notifications</button>
+    <button class="settings-tab active" data-tab="account" onclick="showSettingsTab('account', this)">Account</button>
+    <button class="settings-tab" data-tab="preferences" onclick="showSettingsTab('preferences', this)">Preferences</button>
+    <button class="settings-tab" data-tab="notifications" onclick="showSettingsTab('notifications', this)">Notifications</button>
   </div>
 
   <!-- Single form for ALL settings -->
@@ -120,6 +120,7 @@
         </p>
         <a href="{% url 'auth:logout' %}" class="btn-logout">Sign Out</a>
       </div>
+    </div>
 
     <!-- PREFERENCES TAB -->
     <div id="preferences" class="settings-content" style="display:none;">
@@ -202,11 +203,28 @@
 
 {% block extra_js %}
 <script>
-  function showSettingsTab(tabName) {
+  function showSettingsTab(tabName, clickedButton) {
+    // Hide all content tabs
     document.querySelectorAll(".settings-content").forEach(c => c.style.display = "none");
-    document.getElementById(tabName).style.display = "block";
+    
+    // Show the selected tab content
+    const selectedTab = document.getElementById(tabName);
+    if (selectedTab) {
+      selectedTab.style.display = "block";
+    }
+    
+    // Update active tab button
     document.querySelectorAll(".settings-tab").forEach(t => t.classList.remove("active"));
-    event.target.classList.add("active");
+    
+    // Use the passed button, or find it by data attribute
+    if (clickedButton) {
+      clickedButton.classList.add("active");
+    } else {
+      const button = document.querySelector(`.settings-tab[data-tab="${tabName}"]`);
+      if (button) {
+        button.classList.add("active");
+      }
+    }
   }
 
   function confirmDelete() {
