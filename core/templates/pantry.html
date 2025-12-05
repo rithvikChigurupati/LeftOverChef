@@ -226,11 +226,55 @@ LeftOverChef{% endblock %} {% block extra_css %}
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    transition: box-shadow 0.2s;
+    transition: box-shadow 0.2s, border-color 0.2s;
+    position: relative;
   }
 
   .ingredient-card:hover {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .ingredient-card.selected {
+    border-color: #354f1f;
+    border-width: 2px;
+    box-shadow: 0 4px 8px rgba(53, 79, 31, 0.2);
+  }
+
+  /* Selection checkbox overlay */
+  .selection-checkbox {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 24px;
+    height: 24px;
+    background: white;
+    border: 2px solid #dee2e6;
+    border-radius: 4px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.2s;
+  }
+
+  .selection-mode .selection-checkbox {
+    display: flex;
+  }
+
+  .selection-checkbox:hover {
+    border-color: #354f1f;
+    background-color: #f8f9fa;
+  }
+
+  .selection-checkbox.checked {
+    background-color: #354f1f;
+    border-color: #354f1f;
+  }
+
+  .selection-checkbox.checked i {
+    color: white;
+    font-size: 14px;
   }
 
   .ingredient-content {
@@ -470,12 +514,13 @@ LeftOverChef{% endblock %} {% block extra_css %}
 
   .btn-outline {
     background: white;
-    color: #6c757d;
-    border: 1px solid #dee2e6;
+    color: #1a1a1a;
+    border: 1px solid #ced4da;
   }
 
   .btn-outline:hover {
     background: #f8f9fa;
+    border-color: #adb5bd;
   }
 
   /* Delete Confirmation Modal */
@@ -601,6 +646,17 @@ LeftOverChef{% endblock %} {% block extra_css %}
         </select>
       </div>
       <div class="action-buttons">
+        <button class="btn btn-outline" id="selectModeBtn" onclick="toggleSelectionMode()" style="display: none;">
+          <i class="fas fa-check-square"></i>
+          Select Items
+        </button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmBulkDelete()" style="display: none;">
+          <i class="fas fa-trash"></i>
+          Confirm Delete?
+        </button>
+        <button class="btn btn-outline" id="cancelSelectBtn" onclick="exitSelectionMode()" style="display: none;">
+          Cancel
+        </button>
         <button class="btn btn-primary" onclick="openAddModal()">
           <i class="fas fa-plus"></i>
           Add Item
@@ -628,7 +684,10 @@ LeftOverChef{% endblock %} {% block extra_css %}
     {% if ingredients %}
     <div class="ingredients-grid">
       {% for ingredient in ingredients %}
-      <div class="ingredient-card" data-ingredient-id="{{ ingredient.id }}">
+      <div class="ingredient-card" data-ingredient-id="{{ ingredient.id }}" data-ingredient-name="{{ ingredient.name }}">
+        <div class="selection-checkbox" onclick="toggleSelection('{{ ingredient.id }}')">
+          <i class="fas fa-check" style="display: none;"></i>
+        </div>
         <div class="ingredient-content">
           <div class="ingredient-main">
             <div class="ingredient-image">
@@ -798,8 +857,8 @@ LeftOverChef{% endblock %} {% block extra_css %}
         <div class="delete-icon">
           <i class="fas fa-exclamation-triangle"></i>
         </div>
-        <h3 class="delete-modal-title">Remove Ingredient?</h3>
-        <p class="delete-modal-message">
+        <h3 class="delete-modal-title" id="deleteModalTitle">Remove Ingredient?</h3>
+        <p class="delete-modal-message" id="deleteModalMessage">
           Are you sure you want to remove <strong id="deleteIngredientName"></strong> from your pantry? This action cannot be undone.
         </p>
       </div>
@@ -821,7 +880,17 @@ LeftOverChef{% endblock %} {% block extra_css %}
   document.addEventListener('DOMContentLoaded', function() {
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('ingredientExpiry').setAttribute('min', today);
+
+    // Show "Select Items" button only if there are ingredients
+    const ingredientsGrid = document.querySelector('.ingredients-grid');
+    if (ingredientsGrid && ingredientsGrid.children.length > 0) {
+      document.getElementById('selectModeBtn').style.display = 'inline-flex';
+    }
   });
+
+  // Selection mode state
+  let selectionMode = false;
+  let selectedIngredients = new Set();
 
   function getCookie(name) {
     let cookieValue = null;
@@ -963,27 +1032,59 @@ LeftOverChef{% endblock %} {% block extra_css %}
   }
 
   let pendingDeleteId = null;
+  let pendingBulkDelete = false;
 
   function openDeleteModal(ingredientId, ingredientName) {
     pendingDeleteId = ingredientId;
-    document.getElementById("deleteIngredientName").textContent = ingredientName;
+    pendingBulkDelete = false;
+    document.getElementById("deleteModalTitle").textContent = "Remove Ingredient?";
+    document.getElementById("deleteModalMessage").innerHTML =
+      `Are you sure you want to remove <strong>${ingredientName}</strong> from your pantry? This action cannot be undone.`;
     document.getElementById("deleteModal").classList.add("active");
   }
 
   function closeDeleteModal() {
     document.getElementById("deleteModal").classList.remove("active");
     pendingDeleteId = null;
+    pendingBulkDelete = false;
   }
 
   async function confirmDelete() {
+    const csrftoken = getCookie("csrftoken");
+
+    // Handle bulk deletion
+    if (pendingBulkDelete && selectedIngredients.size > 0) {
+      closeDeleteModal();
+
+      try {
+        // Delete each ingredient
+        const deletePromises = Array.from(selectedIngredients).map(ingredientId =>
+          fetch(`/dashboard/pantry/delete/${ingredientId}/`, {
+            method: "DELETE",
+            headers: {
+              "X-CSRFToken": csrftoken,
+            },
+          })
+        );
+
+        await Promise.all(deletePromises);
+
+        // Reload to update stats
+        window.location.reload();
+      } catch (error) {
+        console.error("Error:", error);
+        alert("Error deleting ingredients. Please try again.");
+      }
+      return;
+    }
+
+    // Handle single deletion
     if (!pendingDeleteId) {
       return;
     }
 
     const ingredientId = pendingDeleteId;
     closeDeleteModal();
-
-    const csrftoken = getCookie("csrftoken");
 
     try {
       const response = await fetch(
@@ -1037,5 +1138,104 @@ LeftOverChef{% endblock %} {% block extra_css %}
         closeDeleteModal();
       }
     });
+
+  // Selection mode functions
+  function toggleSelectionMode() {
+    selectionMode = true;
+    selectedIngredients.clear();
+
+    // Add selection-mode class to ingredients grid
+    const ingredientsGrid = document.querySelector('.ingredients-grid');
+    if (ingredientsGrid) {
+      ingredientsGrid.classList.add('selection-mode');
+    }
+
+    // Hide "Select Items" button, show "Cancel" button
+    document.getElementById('selectModeBtn').style.display = 'none';
+    document.getElementById('cancelSelectBtn').style.display = 'inline-flex';
+
+    // Update UI
+    updateSelectionUI();
+  }
+
+  function exitSelectionMode() {
+    selectionMode = false;
+    selectedIngredients.clear();
+
+    // Remove selection-mode class
+    const ingredientsGrid = document.querySelector('.ingredients-grid');
+    if (ingredientsGrid) {
+      ingredientsGrid.classList.remove('selection-mode');
+    }
+
+    // Clear all selections
+    document.querySelectorAll('.ingredient-card').forEach(card => {
+      card.classList.remove('selected');
+      const checkbox = card.querySelector('.selection-checkbox');
+      if (checkbox) {
+        checkbox.classList.remove('checked');
+        const checkIcon = checkbox.querySelector('i');
+        if (checkIcon) {
+          checkIcon.style.display = 'none';
+        }
+      }
+    });
+
+    // Show "Select Items" button, hide others
+    document.getElementById('selectModeBtn').style.display = 'inline-flex';
+    document.getElementById('cancelSelectBtn').style.display = 'none';
+    document.getElementById('confirmDeleteBtn').style.display = 'none';
+  }
+
+  function toggleSelection(ingredientId) {
+    if (!selectionMode) return;
+
+    const card = document.querySelector(`[data-ingredient-id="${ingredientId}"]`);
+    if (!card) return;
+
+    const checkbox = card.querySelector('.selection-checkbox');
+    const checkIcon = checkbox.querySelector('i');
+
+    if (selectedIngredients.has(ingredientId)) {
+      // Deselect
+      selectedIngredients.delete(ingredientId);
+      card.classList.remove('selected');
+      checkbox.classList.remove('checked');
+      checkIcon.style.display = 'none';
+    } else {
+      // Select
+      selectedIngredients.add(ingredientId);
+      card.classList.add('selected');
+      checkbox.classList.add('checked');
+      checkIcon.style.display = 'block';
+    }
+
+    updateSelectionUI();
+  }
+
+  function updateSelectionUI() {
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+
+    if (selectedIngredients.size > 0) {
+      confirmBtn.style.display = 'inline-flex';
+    } else {
+      confirmBtn.style.display = 'none';
+    }
+  }
+
+  function confirmBulkDelete() {
+    if (selectedIngredients.size === 0) return;
+
+    pendingBulkDelete = true;
+    pendingDeleteId = null;
+
+    // Update modal text for bulk deletion
+    const count = selectedIngredients.size;
+    document.getElementById("deleteModalTitle").textContent = "Remove Ingredients?";
+    document.getElementById("deleteModalMessage").innerHTML =
+      `Are you sure you want to remove <strong>${count} ingredient${count > 1 ? 's' : ''}</strong> from your pantry? This action cannot be undone.`;
+
+    document.getElementById("deleteModal").classList.add("active");
+  }
 </script>
 {% endblock %}
