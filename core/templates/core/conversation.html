@@ -103,6 +103,20 @@
         <div class="message-input-area">
             <form id="messageForm" class="message-form">
                 <input type="hidden" id="conversationId" value="{{ conversation_id }}">
+                {% if conversation_id|slice:":7" == "system_" or not other_participants %}
+                <textarea 
+                    id="messageInput" 
+                    class="message-input" 
+                    placeholder="Leftover Chef is for notifications only. You cannot send messages here."
+                    rows="1"
+                    maxlength="5000"
+                    disabled
+                    style="opacity: 0.6; cursor: not-allowed;"
+                ></textarea>
+                <button type="submit" class="send-button" id="sendButton" disabled style="opacity: 0.6; cursor: not-allowed;">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+                {% else %}
                 <textarea 
                     id="messageInput" 
                     class="message-input" 
@@ -113,6 +127,7 @@
                 <button type="submit" class="send-button" id="sendButton">
                     <i class="fas fa-paper-plane"></i>
                 </button>
+                {% endif %}
             </form>
         </div>
     </div>
@@ -144,8 +159,14 @@
             
             const conversationId = document.getElementById('conversationId').value;
             const messageInput = document.getElementById('messageInput');
-            const content = messageInput.value.trim();
             const sendButton = document.getElementById('sendButton');
+            
+            // Prevent sending if disabled (Leftover Chef conversations)
+            if (messageInput.disabled || sendButton.disabled) {
+                return;
+            }
+            
+            const content = messageInput.value.trim();
             
             if (!content) {
                 return;
