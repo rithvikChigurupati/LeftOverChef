@@ -1,9 +1,5 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}Recipes - LeftOverChef{% endblock %}
-
-{% block extra_css %}
+{% extends 'base.html' %} {% load static %} {% block title %}Recipes -
+LeftOverChef{% endblock %} {% block extra_css %}
 <style>
   /* Recipe page styles */
   .recipe-page {
@@ -273,6 +269,28 @@
     background-color: #2a3f18;
   }
 
+  .btn-delete-recipe {
+    padding: 0.5rem 1rem;
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .btn-delete-recipe:hover {
+    background-color: #c82333;
+  }
+
+  .recipe-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
   .empty-state {
     text-align: center;
     padding: 4rem 2rem;
@@ -407,9 +425,7 @@
     font-size: 0.875rem;
   }
 </style>
-{% endblock %}
-
-{% block content %}
+{% endblock %} {% block content %}
 <div class="recipe-page">
   <main class="container" style="padding: 2rem 20px; max-width: 1200px">
     <!-- Header -->
@@ -432,7 +448,16 @@
       </div>
       {% if is_admin %}
       <div class="action-buttons">
-        <a href="{% url 'core:recipe_import' %}" class="btn-view-recipe" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem;">
+        <a
+          href="{% url 'core:recipe_import' %}"
+          class="btn-view-recipe"
+          style="
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+          "
+        >
           <i class="fas fa-upload"></i>
           Import Recipes
         </a>
@@ -456,7 +481,11 @@
     {% if recipes_data %}
     <div class="recipes-grid" id="recipesGrid">
       {% for data in recipes_data %}
-      <div class="recipe-card {% if data.match_count > 0 %}has-matches{% endif %}" data-recipe-name="{{ data.recipe.name|lower }}">
+      <div
+        class="recipe-card {% if data.match_count > 0 %}has-matches{% endif %}"
+        data-recipe-name="{{ data.recipe.name|lower }}"
+        data-recipe-id="{{ data.recipe.id }}"
+      >
         <div class="recipe-image">
           {% if data.recipe.image_url %}
           <img src="{{ data.recipe.image_url }}" alt="{{ data.recipe.name }}" />
@@ -470,7 +499,10 @@
           {% if data.match_count > 0 %}
           <div class="recipe-match-badge">
             <i class="fas fa-check-circle"></i>
-            <span>{{ data.match_count }}/{{ data.total_ingredients }} ingredients available ({{ data.match_percentage|floatformat:0 }}%)</span>
+            <span
+              >{{ data.match_count }}/{{ data.total_ingredients }} ingredients
+              available ({{ data.match_percentage|floatformat:0 }}%)</span
+            >
           </div>
           {% endif %}
 
@@ -478,13 +510,22 @@
             <div class="recipe-ingredients-title">Ingredients:</div>
             <ul class="ingredients-list">
               {% for ingredient in data.recipe.ingredients|slice:":5" %}
-              <li {% if ingredient in data.matching_ingredients %}class="ingredient-match"{% endif %}>
+              <li
+                {%
+                if
+                ingredient
+                in
+                data.matching_ingredients
+                %}class="ingredient-match"
+                {%
+                endif
+                %}
+              >
                 <i class="fas fa-circle"></i>
                 <span>{{ ingredient }}</span>
               </li>
-              {% endfor %}
-              {% if data.total_ingredients > 5 %}
-              <li style="color: #6c757d; font-style: italic;">
+              {% endfor %} {% if data.total_ingredients > 5 %}
+              <li style="color: #6c757d; font-style: italic">
                 <i class="fas fa-ellipsis-h"></i>
                 <span>and {{ data.total_ingredients|add:"-5" }} more...</span>
               </li>
@@ -494,11 +535,26 @@
 
           <div class="recipe-meta">
             <span class="recipe-ingredients-count">
-              <i class="fas fa-list"></i> {{ data.total_ingredients }} ingredients
+              <i class="fas fa-list"></i> {{ data.total_ingredients }}
+              ingredients
             </span>
-            <button class="btn-view-recipe" onclick="viewRecipe({{ data.recipe.id }})">
-              View Recipe
-            </button>
+            <div class="recipe-actions">
+              <button
+                class="btn-view-recipe"
+                onclick="viewRecipe({{ data.recipe.id }})"
+              >
+                View Recipe
+              </button>
+              {% if is_admin %}
+              <button
+                class="btn-delete-recipe"
+                onclick="deleteRecipe({{ data.recipe.id }}, '{{ data.recipe.name|escapejs }}', this)"
+                title="Delete Recipe"
+              >
+                <i class="fas fa-trash"></i>
+              </button>
+              {% endif %}
+            </div>
           </div>
         </div>
       </div>
@@ -512,10 +568,12 @@
     {% endif %}
 
     <!-- Search Empty State (hidden by default) -->
-    <div class="empty-state" id="searchEmptyState" style="display: none;">
+    <div class="empty-state" id="searchEmptyState" style="display: none">
       <i class="fas fa-search"></i>
       <p>No recipes match your search</p>
-      <p style="font-size: 0.875rem; color: #6c757d;">Try a different search term</p>
+      <p style="font-size: 0.875rem; color: #6c757d">
+        Try a different search term
+      </p>
     </div>
   </main>
 
@@ -524,7 +582,9 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <h2 class="modal-title" id="modalRecipeTitle">Recipe Details</h2>
-        <button class="modal-close" onclick="closeRecipeModal()">&times;</button>
+        <button class="modal-close" onclick="closeRecipeModal()">
+          &times;
+        </button>
       </div>
       <div class="modal-body" id="modalRecipeBody">
         <!-- Recipe details will be loaded here -->
@@ -536,33 +596,33 @@
 <script>
   // Frontend search functionality
   function handleSearch() {
-    const searchInput = document.getElementById('searchInput');
+    const searchInput = document.getElementById("searchInput");
     const query = searchInput.value.toLowerCase().trim();
-    const recipesGrid = document.getElementById('recipesGrid');
-    const recipeCards = document.querySelectorAll('.recipe-card');
-    const searchEmptyState = document.getElementById('searchEmptyState');
+    const recipesGrid = document.getElementById("recipesGrid");
+    const recipeCards = document.querySelectorAll(".recipe-card");
+    const searchEmptyState = document.getElementById("searchEmptyState");
 
     let visibleCount = 0;
 
     // Filter recipe cards
-    recipeCards.forEach(card => {
-      const recipeName = card.getAttribute('data-recipe-name');
+    recipeCards.forEach((card) => {
+      const recipeName = card.getAttribute("data-recipe-name");
       if (recipeName.includes(query)) {
-        card.style.display = '';
+        card.style.display = "";
         visibleCount++;
       } else {
-        card.style.display = 'none';
+        card.style.display = "none";
       }
     });
 
     // Show/hide search empty state
     if (recipesGrid) {
-      if (visibleCount === 0 && query !== '') {
-        recipesGrid.style.display = 'none';
-        searchEmptyState.style.display = 'block';
+      if (visibleCount === 0 && query !== "") {
+        recipesGrid.style.display = "none";
+        searchEmptyState.style.display = "block";
       } else {
-        recipesGrid.style.display = '';
-        searchEmptyState.style.display = 'none';
+        recipesGrid.style.display = "";
+        searchEmptyState.style.display = "none";
       }
     }
   }
@@ -571,31 +631,39 @@
   function viewRecipe(recipeId) {
     // Fetch recipe details
     fetch(`/dashboard/recipes/${recipeId}/`)
-      .then(response => response.json())
-      .then(data => {
-        const modal = document.getElementById('recipeModal');
-        const title = document.getElementById('modalRecipeTitle');
-        const body = document.getElementById('modalRecipeBody');
+      .then((response) => response.json())
+      .then((data) => {
+        const modal = document.getElementById("recipeModal");
+        const title = document.getElementById("modalRecipeTitle");
+        const body = document.getElementById("modalRecipeBody");
 
         title.textContent = data.name;
 
         let ingredientsHtml = '<table class="ingredients-table">';
         for (let i = 0; i < data.ingredients.length; i++) {
           const ingredient = data.ingredients[i];
-          const quantity = data.quantity[i] || '';
+          const quantity = data.quantity[i] || "";
           const isMatch = data.matching_ingredients.includes(ingredient);
-          const matchClass = isMatch ? 'class="ingredient-match"' : '';
+          const matchClass = isMatch ? 'class="ingredient-match"' : "";
           ingredientsHtml += `
             <tr>
               <td>${quantity}</td>
-              <td ${matchClass}>${ingredient} ${isMatch ? '<i class="fas fa-check" style="color: #354f1f;"></i>' : ''}</td>
+              <td ${matchClass}>${ingredient} ${
+            isMatch
+              ? '<i class="fas fa-check" style="color: #354f1f;"></i>'
+              : ""
+          }</td>
             </tr>
           `;
         }
-        ingredientsHtml += '</table>';
+        ingredientsHtml += "</table>";
 
         body.innerHTML = `
-          ${data.image_url ? `<img src="${data.image_url}" class="recipe-detail-image" alt="${data.name}" />` : ''}
+          ${
+            data.image_url
+              ? `<img src="${data.image_url}" class="recipe-detail-image" alt="${data.name}" />`
+              : ""
+          }
 
           <div class="recipe-detail-section">
             <h3>Ingredients</h3>
@@ -608,31 +676,120 @@
           </div>
         `;
 
-        modal.classList.add('active');
+        modal.classList.add("active");
       })
-      .catch(error => {
-        console.error('Error fetching recipe:', error);
-        alert('Failed to load recipe details');
+      .catch((error) => {
+        console.error("Error fetching recipe:", error);
+        alert("Failed to load recipe details");
       });
   }
 
   function closeRecipeModal() {
-    const modal = document.getElementById('recipeModal');
-    modal.classList.remove('active');
+    const modal = document.getElementById("recipeModal");
+    modal.classList.remove("active");
   }
 
   // Close modal on overlay click
-  document.getElementById('recipeModal').addEventListener('click', function(event) {
-    if (event.target === this) {
+  document
+    .getElementById("recipeModal")
+    .addEventListener("click", function (event) {
+      if (event.target === this) {
+        closeRecipeModal();
+      }
+    });
+
+  // Close modal on escape key
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
       closeRecipeModal();
     }
   });
 
-  // Close modal on escape key
-  document.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape') {
-      closeRecipeModal();
+  // Get CSRF token helper function
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === name + "=") {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
     }
-  });
+    return cookieValue;
+  }
+
+  // Delete recipe function
+  function deleteRecipe(recipeId, recipeName, buttonElement) {
+    if (
+      !confirm(
+        `Are you sure you want to delete "${recipeName}"? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    // Get CSRF token
+    const csrftoken = getCookie("csrftoken");
+
+    // Find the recipe card - use data-recipe-id for reliable selection
+    const recipeCard = document.querySelector(
+      `.recipe-card[data-recipe-id="${recipeId}"]`
+    );
+
+    fetch(`/dashboard/recipes/${recipeId}/delete/`, {
+      method: "DELETE",
+      headers: {
+        "X-CSRFToken": csrftoken,
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          // Remove the recipe card from the DOM with animation
+          if (recipeCard) {
+            recipeCard.style.transition = "opacity 0.3s, transform 0.3s";
+            recipeCard.style.opacity = "0";
+            recipeCard.style.transform = "scale(0.9)";
+            setTimeout(() => {
+              recipeCard.remove();
+              // Update stats after deletion
+              updateRecipeStats();
+            }, 300);
+          }
+        } else {
+          alert(`Failed to delete recipe: ${data.error || "Unknown error"}`);
+        }
+      })
+      .catch((error) => {
+        console.error("Error deleting recipe:", error);
+        alert("Failed to delete recipe. Please try again.");
+      });
+  }
+
+  // Update recipe stats after deletion
+  function updateRecipeStats() {
+    const recipeCards = document.querySelectorAll(
+      '.recipe-card:not([style*="display: none"])'
+    );
+    const totalRecipes = recipeCards.length;
+    const recipesWithMatches = document.querySelectorAll(
+      '.recipe-card.has-matches:not([style*="display: none"])'
+    ).length;
+
+    const totalRecipesEl = document.querySelector(
+      ".stat-card:first-child .stat-value"
+    );
+    const recipesWithMatchesEl = document.querySelector(
+      ".stat-card:last-child .stat-value"
+    );
+
+    if (totalRecipesEl) totalRecipesEl.textContent = totalRecipes;
+    if (recipesWithMatchesEl)
+      recipesWithMatchesEl.textContent = recipesWithMatches;
+  }
 </script>
 {% endblock %}

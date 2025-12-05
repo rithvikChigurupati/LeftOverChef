@@ -563,6 +563,15 @@
     color: #666;
 }
 
+.profile-img {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #e5e5e5;
+    display: block;
+}
+
 .profile-image-controls {
     display: flex;
     gap: 12px;

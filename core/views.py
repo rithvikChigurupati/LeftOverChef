@@ -19,9 +19,9 @@ import json
 # def dashboard(request):
 #     return render(request, "dashboard.html")
 
+
 def landing(request):
     return render(request, "landing.html")
-
 
 
 @login_required
@@ -51,6 +51,7 @@ def pantry(request):
     ingredients_data = []
     for ingredient in ingredients:
         days_left = (ingredient.expire_date - now).days
+        days_ago = abs(days_left) if days_left < 0 else None
         ingredients_data.append(
             {
                 "id": ingredient.id,
@@ -60,6 +61,7 @@ def pantry(request):
                 "category": ingredient.tags[0] if ingredient.tags else "Other",
                 "expire_date": ingredient.expire_date,
                 "days_left": days_left,
+                "days_ago": days_ago,
                 "image_url": ingredient.image_url,
             }
         )
@@ -67,13 +69,8 @@ def pantry(request):
     # Get expiring ingredients (3 days or less)
     expiring_ingredients = [ing for ing in ingredients_data if ing["days_left"] <= 3]
 
-    # Get unique tags from all user's ingredients for the dropdown
-    all_user_ingredients = FoodEntry.objects.filter(user=request.user)
-    all_tags = set()
-    for ing in all_user_ingredients:
-        if ing.tags:
-            all_tags.update(ing.tags)
-    available_tags = sorted(list(all_tags))
+    # Define all available tags (always show these categories)
+    available_tags = ["Protein", "Vegetables", "Fruits", "Dairy", "Grains", "Other"]
 
     # Get unique categories
     categories = set()
@@ -760,3 +757,22 @@ def recipe_import(request):
 
     # GET request - show the import form
     return render(request, "core/recipe_import.html")
+
+
+@login_required
+@require_http_methods(["DELETE"])
+def delete_recipe(request, recipe_id):
+    """Delete a recipe (admin only)"""
+    # Check if user is admin
+    if not hasattr(request.user, "profile") or not request.user.profile.is_custom_admin:
+        return JsonResponse(
+            {"success": False, "error": "Only administrators can delete recipes"},
+            status=403,
+        )
+
+    try:
+        recipe = get_object_or_404(Recipe, id=recipe_id)
+        recipe.delete()
+        return JsonResponse({"success": True, "message": "Recipe deleted successfully"})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)

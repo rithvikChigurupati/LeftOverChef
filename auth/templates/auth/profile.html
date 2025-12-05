@@ -1,244 +1,119 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}Profile - LeftOverChef{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/profile-settings.css' %}">
-{% endblock %}
-
-{% block content %}
+{% extends 'base.html' %} {% load static %} {% block title %}Profile -
+LeftOverChef{% endblock %} {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/profile-settings.css' %}" />
+{% endblock %} {% block content %}
 <div class="profile-container">
-    <!-- Profile Header Card -->
-    <div class="profile-header">
-        <div class="profile-info">
-            <div class="profile-avatar">
-                {% if show_profile_image and user.profile.profile_image_url %}
-                    <img src="{{ user.profile.profile_image_url }}" alt="{{ user.username }}'s profile" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
-                {% else %}
-                    <i class="fas fa-user"></i>
-                {% endif %}
-            </div>
-            <div class="profile-details">
-                <h1>{{ user.profile.display_name }}</h1>
-                <div class="email">{{ user.email }}</div>
-                <div class="member-since">Member since {{ user.date_joined|date:"F Y" }}</div>
-                    
-                {% if user.profile.short_bio %}
-                <div class="short-bio" style="margin-top: 12px; color: #666; line-height: 1.5;">
-                    {{ user.profile.short_bio }}
-                </div>
-                {% endif %}
-                
-                {% if user.profile.sustainability_interests %}
-                <div class="sustainability-interests" style="margin-top: 12px;">
-                    <strong style="color: #354f1f;">Sustainability Interests:</strong>
-                    <div style ="color: #666; margin-top: 4px; line-height: 1.5;">
-                        {{ user.profile.sustainability_interests }}
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if not show_profile_image and user.profile.profile_image_url %}
-                    <div class="privacy-notice" style="font-size: 12px; color: #999; margin-top: 4px;">
-                        <i class="fas fa-lock"></i> Profile image is private
-                    </div>
-                {% endif %}
-            </div>
-            {% if is_own_profile %}
-                <a href="{% url 'auth:settings' %}" class="settings-btn">
-                    <i class="fas fa-cog"></i>
-                    Settings
-                </a>
-            {% endif %}
+  <!-- Profile Header Card -->
+  <div class="profile-header">
+    <div class="profile-info">
+      <div class="profile-avatar">
+        {% if show_profile_image and user.profile.profile_image_url %}
+        <img
+          src="{{ user.profile.profile_image_url }}"
+          alt="{{ user.username }}'s profile"
+          style="
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+          "
+        />
+        {% else %}
+        <i class="fas fa-user"></i>
+        {% endif %}
+      </div>
+      <div class="profile-details">
+        <h1>{{ user.profile.display_name }}</h1>
+        <div class="email">{{ user.email }}</div>
+        <div class="member-since">
+          Member since {{ user.date_joined|date:"F Y" }}
         </div>
-        
-        <!-- Statistics Grid -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-number">47</div>
-                <div class="stat-label">Recipes Cooked</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">156</div>
-                <div class="stat-label">Ingredients Saved</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">12.3 lbs</div>
-                <div class="stat-label">Waste Reduced</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">23</div>
-                <div class="stat-label">Favorite Recipes</div>
-            </div>
+
+        {% if user.profile.short_bio %}
+        <div
+          class="short-bio"
+          style="margin-top: 12px; color: #666; line-height: 1.5"
+        >
+          {{ user.profile.short_bio }}
         </div>
-    </div>
-
-    <!-- Tabs Navigation -->
-    <div class="tabs">
-        <button class="tab active" onclick="showTab('saved-recipes')">Saved Recipes</button>
-        <button class="tab" onclick="showTab('activity')">Activity</button>
-        <button class="tab" onclick="showTab('achievements')">Achievements</button>
-    </div>
-
-    <!-- Saved Recipes Tab -->
-    <div id="saved-recipes" class="tab-content active">
-        <div class="recipes-grid">
-            <div class="recipe-card">
-                <div class="recipe-image">
-                    <img src="{% static 'images/recipes/veggie-buddha-bowl.jpg' %}" alt="Veggie Buddha Bowl" style="width: 100%; height: 100%; object-fit: cover;">
-                </div>
-                <div class="recipe-content">
-                    <div class="recipe-title">Veggie Buddha Bowl</div>
-                    <div class="recipe-meta">
-                        <div class="recipe-time">
-                            <i class="fas fa-clock"></i>
-                            20 min
-                        </div>
-                        <div class="difficulty-badge difficulty-easy">Easy</div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="recipe-card">
-                <div class="recipe-image">
-                    <img src="{% static 'images/recipes/tomato-pasta.jpg' %}" alt="Quick Tomato Pasta" style="width: 100%; height: 100%; object-fit: cover;">
-                </div>
-                <div class="recipe-content">
-                    <div class="recipe-title">Quick Tomato Pasta</div>
-                    <div class="recipe-meta">
-                        <div class="recipe-time">
-                            <i class="fas fa-clock"></i>
-                            35 min
-                        </div>
-                        <div class="difficulty-badge difficulty-easy">Easy</div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="recipe-card">
-                <div class="recipe-image">
-                    <img src="{% static 'images/recipes/chicken-stirfry.jpg' %}" alt="Chicken Stir Fry" style="width: 100%; height: 100%; object-fit: cover;">
-                </div>
-                <div class="recipe-content">
-                    <div class="recipe-title">Chicken Stir Fry</div>
-                    <div class="recipe-meta">
-                        <div class="recipe-time">
-                            <i class="fas fa-clock"></i>
-                            25 min
-                        </div>
-                        <div class="difficulty-badge difficulty-medium">Medium</div>
-                    </div>
-                </div>
-            </div>
+        {% endif %} {% if user.profile.sustainability_interests %}
+        <div class="sustainability-interests" style="margin-top: 12px">
+          <strong style="color: #354f1f">Sustainability Interests:</strong>
+          <div style="color: #666; margin-top: 4px; line-height: 1.5">
+            {{ user.profile.sustainability_interests }}
+          </div>
         </div>
-    </div>
-
-    <!-- Activity Tab -->
-    <div id="activity" class="tab-content">
-        <div class="activity-list">
-            <h3>Recent Activity</h3>
-            <div class="activity-item">
-                <div class="activity-icon cooked">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="activity-content">
-                    <div class="activity-text">Cooked Quick Tomato Pasta</div>
-                    <div class="activity-time">2 days ago</div>
-                </div>
-            </div>
-            <div class="activity-item">
-                <div class="activity-icon saved">
-                    <i class="fas fa-heart"></i>
-                </div>
-                <div class="activity-content">
-                    <div class="activity-text">Saved Chicken Stir Fry</div>
-                    <div class="activity-time">5 days ago</div>
-                </div>
-            </div>
-            <div class="activity-item">
-                <div class="activity-icon cooked">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div class="activity-content">
-                    <div class="activity-text">Cooked Veggie Buddha Bowl</div>
-                    <div class="activity-time">1 week ago</div>
-                </div>
-            </div>
-            <div class="activity-item">
-                <div class="activity-icon saved">
-                    <i class="fas fa-heart"></i>
-                </div>
-                <div class="activity-content">
-                    <div class="activity-text">Saved Mushroom Risotto</div>
-                    <div class="activity-time">1 week ago</div>
-                </div>
-            </div>
+        {% endif %} {% if not show_profile_image and user.profile.profile_image_url %}
+        <div
+          class="privacy-notice"
+          style="font-size: 12px; color: #999; margin-top: 4px"
+        >
+          <i class="fas fa-lock"></i> Profile image is private
         </div>
+        {% endif %}
+      </div>
+      {% if is_own_profile %}
+      <a href="{% url 'auth:settings' %}" class="settings-btn">
+        <i class="fas fa-cog"></i>
+        Settings
+      </a>
+      {% endif %}
     </div>
+  </div>
 
-    <!-- Achievements Tab -->
-    <div id="achievements" class="tab-content">
-        <div class="achievements-grid">
-            <div class="achievement-card">
-                <div class="achievement-icon earned">
-                    <i class="fas fa-utensils"></i>
-                </div>
-                <div class="achievement-title">First Recipe</div>
-                <div class="achievement-description">Cooked your first recipe</div>
-                <div class="achievement-badge">Earned</div>
-            </div>
-            
-            <div class="achievement-card">
-                <div class="achievement-icon earned">
-                    <i class="fas fa-utensils"></i>
-                </div>
-                <div class="achievement-title">Recipe Explorer</div>
-                <div class="achievement-description">Tried 25 different recipes</div>
-                <div class="achievement-badge">Earned</div>
-            </div>
-            
-            <div class="achievement-card">
-                <div class="achievement-icon earned">
-                    <i class="fas fa-utensils"></i>
-                </div>
-                <div class="achievement-title">Waste Warrior</div>
-                <div class="achievement-description">Saved 10 lbs of food waste</div>
-                <div class="achievement-badge">Earned</div>
-            </div>
-            
-            <div class="achievement-card">
-                <div class="achievement-icon not-earned">
-                    <i class="fas fa-medal"></i>
-            </div>
-                <div class="achievement-title">Sustainability Star</div>
-                <div class="achievement-description">Saved 50 lbs of food waste</div>
-            </div>
-            </div>
-        </div>
+  <!-- Recent Activities Section -->
+  {% if recent_activities %}
+  <div class="activity-list">
+    <h2
+      style="
+        font-size: 24px;
+        font-weight: 600;
+        color: #1a1a1a;
+        margin-bottom: 20px;
+      "
+    >
+      Recent Activities
+    </h2>
+    {% for activity in recent_activities %}
+    <div class="activity-item">
+      <div
+        class="activity-icon {% if activity.type == 'food_entry' %}cooked{% else %}saved{% endif %}"
+      >
+        <i class="fas {{ activity.icon }}"></i>
+      </div>
+      <div class="activity-content">
+        <div class="activity-text">{{ activity.text }}</div>
+        <div class="activity-time">{{ activity.time|timesince }} ago</div>
+      </div>
     </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-function showTab(tabName) {
-    // Hide all tab contents
-    const tabContents = document.querySelectorAll('.tab-content');
-    tabContents.forEach(content => {
-        content.classList.remove('active');
-    });
-    
-    // Remove active class from all tabs
-    const tabs = document.querySelectorAll('.tab');
-    tabs.forEach(tab => {
-        tab.classList.remove('active');
-    });
-    
-    // Show selected tab content
-    document.getElementById(tabName).classList.add('active');
-    
-    // Add active class to clicked tab
-    event.target.classList.add('active');
-}
-</script>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="activity-list">
+    <h2
+      style="
+        font-size: 24px;
+        font-weight: 600;
+        color: #1a1a1a;
+        margin-bottom: 20px;
+      "
+    >
+      Recent Activities
+    </h2>
+    <div style="text-align: center; padding: 40px 20px; color: #999">
+      <i
+        class="fas fa-inbox"
+        style="font-size: 48px; margin-bottom: 16px; display: block"
+      ></i>
+      <p>No recent activities yet.</p>
+      {% if is_own_profile %}
+      <p style="font-size: 14px; margin-top: 8px">
+        Start adding items to your pantry or sending messages to see your
+        activity here!
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

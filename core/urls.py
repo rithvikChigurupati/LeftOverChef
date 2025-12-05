@@ -12,6 +12,7 @@ urlpatterns = [
     path('recipes/', views.recipe_list, name='recipe_list'),
     path('recipes/import/', views.recipe_import, name='recipe_import'),
     path('recipes/<int:recipe_id>/', views.recipe_detail, name='recipe_detail'),
+    path('recipes/<int:recipe_id>/delete/', views.delete_recipe, name='delete_recipe'),
     # Messaging URLs - specific patterns must come BEFORE the catch-all <str:conversation_id> pattern
     path('messages/', views.messages_inbox, name='messages_inbox'),
     path('messages/new/', views.new_message, name='new_message'),

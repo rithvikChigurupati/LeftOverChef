@@ -226,11 +226,55 @@ LeftOverChef{% endblock %} {% block extra_css %}
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    transition: box-shadow 0.2s;
+    transition: box-shadow 0.2s, border-color 0.2s;
+    position: relative;
   }
 
   .ingredient-card:hover {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .ingredient-card.selected {
+    border-color: #354f1f;
+    border-width: 2px;
+    box-shadow: 0 4px 8px rgba(53, 79, 31, 0.2);
+  }
+
+  /* Selection checkbox overlay */
+  .selection-checkbox {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 24px;
+    height: 24px;
+    background: white;
+    border: 2px solid #dee2e6;
+    border-radius: 4px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.2s;
+  }
+
+  .selection-mode .selection-checkbox {
+    display: flex;
+  }
+
+  .selection-checkbox:hover {
+    border-color: #354f1f;
+    background-color: #f8f9fa;
+  }
+
+  .selection-checkbox.checked {
+    background-color: #354f1f;
+    border-color: #354f1f;
+  }
+
+  .selection-checkbox.checked i {
+    color: white;
+    font-size: 14px;
   }
 
   .ingredient-content {
@@ -312,6 +356,12 @@ LeftOverChef{% endblock %} {% block extra_css %}
   .ingredient-expiry.expiring-soon {
     color: #dc3545;
     font-weight: 500;
+  }
+
+  .ingredient-expiry.expired {
+    color: #6c757d;
+    font-weight: 500;
+    font-style: italic;
   }
 
   .ingredient-actions {
@@ -436,6 +486,18 @@ LeftOverChef{% endblock %} {% block extra_css %}
     box-shadow: 0 0 0 3px rgba(53, 79, 31, 0.1);
   }
 
+  /* Style select dropdown to show arrow */
+  select.form-control {
+    padding-right: 2.5rem;
+    background-color: white;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c757d' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 12px;
+    appearance: none;
+    cursor: pointer;
+  }
+
   .form-text {
     font-size: 0.75rem;
     color: #6c757d;
@@ -452,12 +514,73 @@ LeftOverChef{% endblock %} {% block extra_css %}
 
   .btn-outline {
     background: white;
-    color: #6c757d;
-    border: 1px solid #dee2e6;
+    color: #1a1a1a;
+    border: 1px solid #ced4da;
   }
 
   .btn-outline:hover {
     background: #f8f9fa;
+    border-color: #adb5bd;
+  }
+
+  /* Delete Confirmation Modal */
+  .delete-modal-dialog {
+    background: white;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 400px;
+    pointer-events: all;
+  }
+
+  .delete-modal-body {
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .delete-icon {
+    width: 4rem;
+    height: 4rem;
+    margin: 0 auto 1rem;
+    background-color: rgba(220, 53, 69, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #dc3545;
+    font-size: 2rem;
+  }
+
+  .delete-modal-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #1a1a1a;
+  }
+
+  .delete-modal-message {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-bottom: 0;
+    line-height: 1.5;
+  }
+
+  .delete-modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #dee2e6;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+  }
+
+  .btn-danger {
+    background-color: #dc3545;
+    color: white;
+    border: 1px solid #dc3545;
+  }
+
+  .btn-danger:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
   }
 </style>
 {% endblock %} {% block content %}
@@ -487,7 +610,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
         <div class="expiring-badges">
           {% for ing in expiring_ingredients %}
           <span class="badge-expiring">
-            {{ ing.name }} - {{ ing.days_left }} day{% if ing.days_left != 1 %}s{% endif %}
+            {{ ing.name }} - {% if ing.days_left < 0 %}Expired {{ ing.days_ago }} day{% if ing.days_ago != 1 %}s{% endif %} ago{% else %}{{ ing.days_left }} day{% if ing.days_left != 1 %}s{% endif %}{% endif %}
           </span>
           {% endfor %}
         </div>
@@ -523,6 +646,17 @@ LeftOverChef{% endblock %} {% block extra_css %}
         </select>
       </div>
       <div class="action-buttons">
+        <button class="btn btn-outline" id="selectModeBtn" onclick="toggleSelectionMode()" style="display: none;">
+          <i class="fas fa-check-square"></i>
+          Select Items
+        </button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmBulkDelete()" style="display: none;">
+          <i class="fas fa-trash"></i>
+          Confirm Delete?
+        </button>
+        <button class="btn btn-outline" id="cancelSelectBtn" onclick="exitSelectionMode()" style="display: none;">
+          Cancel
+        </button>
         <button class="btn btn-primary" onclick="openAddModal()">
           <i class="fas fa-plus"></i>
           Add Item
@@ -550,7 +684,10 @@ LeftOverChef{% endblock %} {% block extra_css %}
     {% if ingredients %}
     <div class="ingredients-grid">
       {% for ingredient in ingredients %}
-      <div class="ingredient-card" data-ingredient-id="{{ ingredient.id }}">
+      <div class="ingredient-card" data-ingredient-id="{{ ingredient.id }}" data-ingredient-name="{{ ingredient.name }}">
+        <div class="selection-checkbox" onclick="toggleSelection('{{ ingredient.id }}')">
+          <i class="fas fa-check" style="display: none;"></i>
+        </div>
         <div class="ingredient-content">
           <div class="ingredient-main">
             <div class="ingredient-image">
@@ -569,19 +706,23 @@ LeftOverChef{% endblock %} {% block extra_css %}
               <p class="ingredient-quantity">{{ ingredient.size }}</p>
               <span class="ingredient-category">{{ ingredient.category }}</span>
               <div
-                class="ingredient-expiry {% if ingredient.days_left <= 3 %}expiring-soon{% endif %}"
+                class="ingredient-expiry {% if ingredient.days_left < 0 %}expired{% elif ingredient.days_left <= 3 %}expiring-soon{% endif %}"
               >
                 <i class="fas fa-calendar"></i>
-                <span
-                  >{{ ingredient.days_left }} day{% if ingredient.days_left != 1 %}s{% endif %} left</span
-                >
+                <span>
+                  {% if ingredient.days_left < 0 %}
+                    Expired {{ ingredient.days_ago }} day{% if ingredient.days_ago != 1 %}s{% endif %} ago
+                  {% else %}
+                    {{ ingredient.days_left }} day{% if ingredient.days_left != 1 %}s{% endif %} left
+                  {% endif %}
+                </span>
               </div>
             </div>
           </div>
           <div class="ingredient-actions">
             <button
               class="btn btn-remove btn-sm"
-              onclick="deleteIngredient('{{ ingredient.id }}')"
+              onclick="openDeleteModal('{{ ingredient.id }}', '{{ ingredient.name|escapejs }}')"
             >
               <i class="fas fa-trash"></i>
               Remove
@@ -640,6 +781,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
               id="ingredientSize"
               required
               placeholder="e.g., 2 lbs, 500g, 1 cup"
+              oninput="validateQuantity(this)"
             />
           </div>
           <div class="form-group">
@@ -688,6 +830,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
               class="form-control"
               id="ingredientExpiry"
               required
+              min=""
             />
             <small class="form-text">When does this ingredient expire?</small>
           </div>
@@ -706,9 +849,49 @@ LeftOverChef{% endblock %} {% block extra_css %}
       </div>
     </div>
   </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-dialog delete-modal-dialog">
+      <div class="delete-modal-body">
+        <div class="delete-icon">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h3 class="delete-modal-title" id="deleteModalTitle">Remove Ingredient?</h3>
+        <p class="delete-modal-message" id="deleteModalMessage">
+          Are you sure you want to remove <strong id="deleteIngredientName"></strong> from your pantry? This action cannot be undone.
+        </p>
+      </div>
+      <div class="delete-modal-footer">
+        <button class="btn btn-outline" onclick="closeDeleteModal()">
+          Cancel
+        </button>
+        <button class="btn btn-danger" onclick="confirmDelete()">
+          <i class="fas fa-trash"></i>
+          Remove
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %} {% block extra_js %}
 <script>
+  // Set minimum date to today when page loads
+  document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('ingredientExpiry').setAttribute('min', today);
+
+    // Show "Select Items" button only if there are ingredients
+    const ingredientsGrid = document.querySelector('.ingredients-grid');
+    if (ingredientsGrid && ingredientsGrid.children.length > 0) {
+      document.getElementById('selectModeBtn').style.display = 'inline-flex';
+    }
+  });
+
+  // Selection mode state
+  let selectionMode = false;
+  let selectedIngredients = new Set();
+
   function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== "") {
@@ -722,6 +905,15 @@ LeftOverChef{% endblock %} {% block extra_css %}
       }
     }
     return cookieValue;
+  }
+
+  function validateQuantity(input) {
+    // Remove any leading minus signs from the input
+    if (input.value.startsWith('-')) {
+      input.value = input.value.substring(1);
+    }
+    // Replace any minus signs that appear anywhere in the input
+    input.value = input.value.replace(/-/g, '');
   }
 
   function openAddModal() {
@@ -839,12 +1031,60 @@ LeftOverChef{% endblock %} {% block extra_css %}
     }
   }
 
-  async function deleteIngredient(ingredientId) {
-    if (!confirm("Are you sure you want to remove this ingredient?")) {
+  let pendingDeleteId = null;
+  let pendingBulkDelete = false;
+
+  function openDeleteModal(ingredientId, ingredientName) {
+    pendingDeleteId = ingredientId;
+    pendingBulkDelete = false;
+    document.getElementById("deleteModalTitle").textContent = "Remove Ingredient?";
+    document.getElementById("deleteModalMessage").innerHTML =
+      `Are you sure you want to remove <strong>${ingredientName}</strong> from your pantry? This action cannot be undone.`;
+    document.getElementById("deleteModal").classList.add("active");
+  }
+
+  function closeDeleteModal() {
+    document.getElementById("deleteModal").classList.remove("active");
+    pendingDeleteId = null;
+    pendingBulkDelete = false;
+  }
+
+  async function confirmDelete() {
+    const csrftoken = getCookie("csrftoken");
+
+    // Handle bulk deletion
+    if (pendingBulkDelete && selectedIngredients.size > 0) {
+      closeDeleteModal();
+
+      try {
+        // Delete each ingredient
+        const deletePromises = Array.from(selectedIngredients).map(ingredientId =>
+          fetch(`/dashboard/pantry/delete/${ingredientId}/`, {
+            method: "DELETE",
+            headers: {
+              "X-CSRFToken": csrftoken,
+            },
+          })
+        );
+
+        await Promise.all(deletePromises);
+
+        // Reload to update stats
+        window.location.reload();
+      } catch (error) {
+        console.error("Error:", error);
+        alert("Error deleting ingredients. Please try again.");
+      }
       return;
     }
 
-    const csrftoken = getCookie("csrftoken");
+    // Handle single deletion
+    if (!pendingDeleteId) {
+      return;
+    }
+
+    const ingredientId = pendingDeleteId;
+    closeDeleteModal();
 
     try {
       const response = await fetch(
@@ -888,5 +1128,114 @@ LeftOverChef{% endblock %} {% block extra_css %}
         closeAddModal();
       }
     });
+
+  // Close delete modal when clicking outside
+  document
+    .getElementById("deleteModal")
+    ?.addEventListener("click", function (event) {
+      // Only close if clicking directly on the overlay, not its children
+      if (event.target.id === "deleteModal") {
+        closeDeleteModal();
+      }
+    });
+
+  // Selection mode functions
+  function toggleSelectionMode() {
+    selectionMode = true;
+    selectedIngredients.clear();
+
+    // Add selection-mode class to ingredients grid
+    const ingredientsGrid = document.querySelector('.ingredients-grid');
+    if (ingredientsGrid) {
+      ingredientsGrid.classList.add('selection-mode');
+    }
+
+    // Hide "Select Items" button, show "Cancel" button
+    document.getElementById('selectModeBtn').style.display = 'none';
+    document.getElementById('cancelSelectBtn').style.display = 'inline-flex';
+
+    // Update UI
+    updateSelectionUI();
+  }
+
+  function exitSelectionMode() {
+    selectionMode = false;
+    selectedIngredients.clear();
+
+    // Remove selection-mode class
+    const ingredientsGrid = document.querySelector('.ingredients-grid');
+    if (ingredientsGrid) {
+      ingredientsGrid.classList.remove('selection-mode');
+    }
+
+    // Clear all selections
+    document.querySelectorAll('.ingredient-card').forEach(card => {
+      card.classList.remove('selected');
+      const checkbox = card.querySelector('.selection-checkbox');
+      if (checkbox) {
+        checkbox.classList.remove('checked');
+        const checkIcon = checkbox.querySelector('i');
+        if (checkIcon) {
+          checkIcon.style.display = 'none';
+        }
+      }
+    });
+
+    // Show "Select Items" button, hide others
+    document.getElementById('selectModeBtn').style.display = 'inline-flex';
+    document.getElementById('cancelSelectBtn').style.display = 'none';
+    document.getElementById('confirmDeleteBtn').style.display = 'none';
+  }
+
+  function toggleSelection(ingredientId) {
+    if (!selectionMode) return;
+
+    const card = document.querySelector(`[data-ingredient-id="${ingredientId}"]`);
+    if (!card) return;
+
+    const checkbox = card.querySelector('.selection-checkbox');
+    const checkIcon = checkbox.querySelector('i');
+
+    if (selectedIngredients.has(ingredientId)) {
+      // Deselect
+      selectedIngredients.delete(ingredientId);
+      card.classList.remove('selected');
+      checkbox.classList.remove('checked');
+      checkIcon.style.display = 'none';
+    } else {
+      // Select
+      selectedIngredients.add(ingredientId);
+      card.classList.add('selected');
+      checkbox.classList.add('checked');
+      checkIcon.style.display = 'block';
+    }
+
+    updateSelectionUI();
+  }
+
+  function updateSelectionUI() {
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+
+    if (selectedIngredients.size > 0) {
+      confirmBtn.style.display = 'inline-flex';
+    } else {
+      confirmBtn.style.display = 'none';
+    }
+  }
+
+  function confirmBulkDelete() {
+    if (selectedIngredients.size === 0) return;
+
+    pendingBulkDelete = true;
+    pendingDeleteId = null;
+
+    // Update modal text for bulk deletion
+    const count = selectedIngredients.size;
+    document.getElementById("deleteModalTitle").textContent = "Remove Ingredients?";
+    document.getElementById("deleteModalMessage").innerHTML =
+      `Are you sure you want to remove <strong>${count} ingredient${count > 1 ? 's' : ''}</strong> from your pantry? This action cannot be undone.`;
+
+    document.getElementById("deleteModal").classList.add("active");
+  }
 </script>
 {% endblock %}

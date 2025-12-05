@@ -15,9 +15,9 @@
 
   <!-- Settings Tabs -->
   <div class="settings-tabs">
-    <button class="settings-tab active" onclick="showSettingsTab('account')">Account</button>
-    <button class="settings-tab" onclick="showSettingsTab('preferences')">Preferences</button>
-    <button class="settings-tab" onclick="showSettingsTab('notifications')">Notifications</button>
+    <button class="settings-tab active" data-tab="account" onclick="showSettingsTab('account', this)">Account</button>
+    <button class="settings-tab" data-tab="preferences" onclick="showSettingsTab('preferences', this)">Preferences</button>
+    <button class="settings-tab" data-tab="notifications" onclick="showSettingsTab('notifications', this)">Notifications</button>
   </div>
 
   <!-- Single form for ALL settings -->
@@ -113,6 +113,13 @@
           Email address associated with your google account, read only.
         </small>
       </div>
+      <div class="logout-section">
+        <h4 class="logout-title">Sign Out</h4>
+        <p class="logout-description">
+          Sign out of your account on this device
+        </p>
+        <a href="{% url 'auth:logout' %}" class="btn-logout">Sign Out</a>
+      </div>
     </div>
 
     <!-- PREFERENCES TAB -->
@@ -196,11 +203,28 @@
 
 {% block extra_js %}
 <script>
-  function showSettingsTab(tabName) {
+  function showSettingsTab(tabName, clickedButton) {
+    // Hide all content tabs
     document.querySelectorAll(".settings-content").forEach(c => c.style.display = "none");
-    document.getElementById(tabName).style.display = "block";
+    
+    // Show the selected tab content
+    const selectedTab = document.getElementById(tabName);
+    if (selectedTab) {
+      selectedTab.style.display = "block";
+    }
+    
+    // Update active tab button
     document.querySelectorAll(".settings-tab").forEach(t => t.classList.remove("active"));
-    event.target.classList.add("active");
+    
+    // Use the passed button, or find it by data attribute
+    if (clickedButton) {
+      clickedButton.classList.add("active");
+    } else {
+      const button = document.querySelector(`.settings-tab[data-tab="${tabName}"]`);
+      if (button) {
+        button.classList.add("active");
+      }
+    }
   }
 
   function confirmDelete() {
@@ -210,9 +234,21 @@
   }
 
   function previewImage(input) {
+    if (!input.files || !input.files[0]) {
+      return;
+    }
     const preview = document.getElementById("profile-preview");
     const reader = new FileReader();
-    reader.onload = e => preview.innerHTML = `<img src="${e.target.result}" class="profile-img">`;
+    reader.onload = function(e) {
+      // If preview is already an img element, just update its src
+      if (preview.tagName === 'IMG') {
+        preview.src = e.target.result;
+      } else {
+        // If preview is a div placeholder, replace it with an img
+        preview.innerHTML = `<img src="${e.target.result}" class="profile-img" alt="Profile preview">`;
+        preview.classList.remove('profile-placeholder');
+      }
+    };
     reader.readAsDataURL(input.files[0]);
   }
 

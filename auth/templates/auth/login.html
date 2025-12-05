@@ -60,9 +60,11 @@
                     
                     {% if messages %}
                         {% for message in messages %}
-                            <div class="error-alert mb-3">
-                                {{ message }}
-                            </div>
+                            {% if forloop.last %}
+                                <div class="error-alert mb-3">
+                                    {{ message }}
+                                </div>
+                            {% endif %}
                         {% endfor %}
                     {% endif %}
 
