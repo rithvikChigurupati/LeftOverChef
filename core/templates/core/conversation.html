@@ -21,7 +21,11 @@
                         <i class="fas fa-users"></i>
                     {% else %}
                         {% if other_participants %}
-                            {{ other_participants.0.username|slice:":2"|upper }}
+                            {% if other_participants.0.profile and other_participants.0.profile.display_name %}
+                                {{ other_participants.0.profile.display_name|slice:":2"|upper }}
+                            {% else %}
+                                {{ other_participants.0.username|slice:":2"|upper }}
+                            {% endif %}
                         {% else %}
                             <i class="fas fa-user"></i>
                         {% endif %}
@@ -37,7 +41,11 @@
                             {% endif %}
                         {% else %}
                             {% if other_participants %}
-                                {{ other_participants.0.username }}
+                                {% if other_participants.0.profile and other_participants.0.profile.display_name %}
+                                    {{ other_participants.0.profile.display_name }}
+                                {% else %}
+                                    {{ other_participants.0.username }}
+                                {% endif %}
                             {% else %}
                                 Leftover Chef
                             {% endif %}
@@ -46,7 +54,11 @@
                     {% if is_group and other_participants %}
                     <p class="conversation-subtitle">
                         {% for participant in other_participants %}
-                            {{ participant.username }}{% if not forloop.last %}, {% endif %}
+                            {% if participant.profile and participant.profile.display_name %}
+                                {{ participant.profile.display_name }}
+                            {% else %}
+                                {{ participant.username }}
+                            {% endif %}{% if not forloop.last %}, {% endif %}
                         {% endfor %}
                     </p>
                     {% elif not is_group and other_participants %}
@@ -63,7 +75,11 @@
             <div class="message {% if message.sender.id == user.id %}message-sent{% else %}message-received{% endif %}">
                 {% if message.sender.id != user.id %}
                 <div class="message-sender-avatar">
-                    {{ message.sender.username|slice:":2"|upper }}
+                    {% if message.sender.profile and message.sender.profile.display_name %}
+                        {{ message.sender.profile.display_name|slice:":2"|upper }}
+                    {% else %}
+                        {{ message.sender.username|slice:":2"|upper }}
+                    {% endif %}
                 </div>
                 {% endif %}
                 <div class="message-bubble">
@@ -72,7 +88,11 @@
                         {% if conversation_id|slice:":7" == "system_" %}
                             Leftover Chef
                         {% else %}
-                            {{ message.sender.username }}
+                            {% if message.sender.profile and message.sender.profile.display_name %}
+                                {{ message.sender.profile.display_name }}
+                            {% else %}
+                                {{ message.sender.username }}
+                            {% endif %}
                         {% endif %}
                     </div>
                     {% endif %}
