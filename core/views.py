@@ -757,3 +757,22 @@ def recipe_import(request):
 
     # GET request - show the import form
     return render(request, "core/recipe_import.html")
+
+
+@login_required
+@require_http_methods(["DELETE"])
+def delete_recipe(request, recipe_id):
+    """Delete a recipe (admin only)"""
+    # Check if user is admin
+    if not hasattr(request.user, "profile") or not request.user.profile.is_custom_admin:
+        return JsonResponse(
+            {"success": False, "error": "Only administrators can delete recipes"},
+            status=403,
+        )
+
+    try:
+        recipe = get_object_or_404(Recipe, id=recipe_id)
+        recipe.delete()
+        return JsonResponse({"success": True, "message": "Recipe deleted successfully"})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
