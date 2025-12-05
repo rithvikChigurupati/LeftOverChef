@@ -9,6 +9,7 @@ from core.utils import upload_image_to_s3, delete_image_from_s3
 
 # ---------- AUTHENTICATION VIEWS ---------- #
 
+
 def login_view(request):
     if request.method == "POST":
         username = request.POST.get("username")
@@ -17,11 +18,9 @@ def login_view(request):
         if username and password:
             user = authenticate(request, username=username, password=password)
             if user is not None:
-                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-
-                # 🔹 Check if onboarding is done
-                if not hasattr(user, "profile") or not user.profile.has_completed_onboarding:
-                    return redirect("auth:onboarding")
+                login(
+                    request, user, backend="django.contrib.auth.backends.ModelBackend"
+                )
 
                 messages.success(request, "Successfully logged in!")
                 return redirect("core:pantry")
@@ -31,7 +30,6 @@ def login_view(request):
             messages.error(request, "Please fill in all fields.")
 
     return render(request, "auth/login.html")
-
 
 
 def logout_view(request):
@@ -59,7 +57,9 @@ def register_view(request):
             messages.error(request, "Email already exists.")
             return render(request, "auth/register.html")
 
-        user = User.objects.create_user(username=username, email=email, password=password)
+        user = User.objects.create_user(
+            username=username, email=email, password=password
+        )
         profile = UserProfile.objects.create(user=user, role="user")
         UserSettings.objects.create(profile=profile)
 
@@ -72,8 +72,8 @@ def register_view(request):
     return render(request, "auth/register.html")
 
 
-
 # ---------- PROFILE & SETTINGS ---------- #
+
 
 @login_required
 def profile_view(request, user_id=None):
@@ -135,18 +135,20 @@ def settings_view(request):
         # --- Nickname ---
         profile.nickname = request.POST.get("nickname", "")
         profile.short_bio = request.POST.get("short_bio", "")
-        profile.sustainability_interests = request.POST.get("sustainability_interests", "")
+        profile.sustainability_interests = request.POST.get(
+            "sustainability_interests", ""
+        )
         profile.save()
 
         # --- Account Info ---
         settings.full_name = request.POST.get("full_name", "")
-        '''
+        """
         request.user.email = request.POST.get("email", request.user.email)
         new_password = request.POST.get("password")
         if new_password:
             request.user.set_password(new_password)
         request.user.save()
-        '''
+        """
 
         # --- Preferences ---
         settings.vegetarian = "vegetarian" in request.POST
@@ -163,13 +165,17 @@ def settings_view(request):
         settings.expiration_reminders = request.POST.get("expiration_reminders") == "on"
         settings.recipe_suggestions = request.POST.get("recipe_suggestions") == "on"
         settings.weekly_summary = request.POST.get("weekly_summary") == "on"
-        settings.achievement_notifications = request.POST.get("achievement_notifications") == "on"
+        settings.achievement_notifications = (
+            request.POST.get("achievement_notifications") == "on"
+        )
         settings.reminder_time = request.POST.get("reminder_time", "morning")
 
         settings.save()
         return redirect("auth:settings")
 
-    return render(request, "auth/settings.html", {"user": request.user, "settings": settings})
+    return render(
+        request, "auth/settings.html", {"user": request.user, "settings": settings}
+    )
 
 
 @login_required
@@ -203,6 +209,7 @@ def delete_account(request):
 
     return render(request, "auth/delete_confirm.html")
 
+
 @login_required
 def onboarding_view(request):
     profile = request.user.profile
@@ -220,4 +227,3 @@ def onboarding_view(request):
         return redirect("core:pantry")
 
     return render(request, "auth/onboarding.html", {"settings": settings})
-
