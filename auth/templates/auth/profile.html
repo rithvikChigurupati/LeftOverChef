@@ -60,5 +60,40 @@ LeftOverChef{% endblock %} {% block extra_css %}
       {% endif %}
     </div>
   </div>
-  {% endblock %}
+
+  <!-- Recent Activities Section -->
+  {% if recent_activities %}
+  <div class="activity-list">
+    <h2 style="font-size: 24px; font-weight: 600; color: #1a1a1a; margin-bottom: 20px">
+      Recent Activities
+    </h2>
+    {% for activity in recent_activities %}
+    <div class="activity-item">
+      <div class="activity-icon {% if activity.type == 'food_entry' %}cooked{% else %}saved{% endif %}">
+        <i class="fas {{ activity.icon }}"></i>
+      </div>
+      <div class="activity-content">
+        <div class="activity-text">{{ activity.text }}</div>
+        <div class="activity-time">{{ activity.time|timesince }} ago</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="activity-list">
+    <h2 style="font-size: 24px; font-weight: 600; color: #1a1a1a; margin-bottom: 20px">
+      Recent Activities
+    </h2>
+    <div style="text-align: center; padding: 40px 20px; color: #999">
+      <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 16px; display: block"></i>
+      <p>No recent activities yet.</p>
+      {% if is_own_profile %}
+      <p style="font-size: 14px; margin-top: 8px">
+        Start adding items to your pantry or sending messages to see your activity here!
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
 </div>
+{% endblock %}
