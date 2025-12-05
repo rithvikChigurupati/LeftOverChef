@@ -442,6 +442,18 @@ LeftOverChef{% endblock %} {% block extra_css %}
     box-shadow: 0 0 0 3px rgba(53, 79, 31, 0.1);
   }
 
+  /* Style select dropdown to show arrow */
+  select.form-control {
+    padding-right: 2.5rem;
+    background-color: white;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236c757d' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 12px;
+    appearance: none;
+    cursor: pointer;
+  }
+
   .form-text {
     font-size: 0.75rem;
     color: #6c757d;
@@ -650,6 +662,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
               id="ingredientSize"
               required
               placeholder="e.g., 2 lbs, 500g, 1 cup"
+              oninput="validateQuantity(this)"
             />
           </div>
           <div class="form-group">
@@ -698,6 +711,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
               class="form-control"
               id="ingredientExpiry"
               required
+              min=""
             />
             <small class="form-text">When does this ingredient expire?</small>
           </div>
@@ -719,6 +733,12 @@ LeftOverChef{% endblock %} {% block extra_css %}
 </div>
 {% endblock %} {% block extra_js %}
 <script>
+  // Set minimum date to today when page loads
+  document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('ingredientExpiry').setAttribute('min', today);
+  });
+
   function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== "") {
@@ -732,6 +752,15 @@ LeftOverChef{% endblock %} {% block extra_css %}
       }
     }
     return cookieValue;
+  }
+
+  function validateQuantity(input) {
+    // Remove any leading minus signs from the input
+    if (input.value.startsWith('-')) {
+      input.value = input.value.substring(1);
+    }
+    // Replace any minus signs that appear anywhere in the input
+    input.value = input.value.replace(/-/g, '');
   }
 
   function openAddModal() {
