@@ -1,111 +1,120 @@
 {% load static %}
 <!-- Navigation -->
 <nav class="navbar">
-    <div class="container">
-        <a href="{% url 'home:landing' %}" class="logo">
-            <i class="fas fa-leaf"></i>
-            <span>LeftOverChef</span>
-        </a>
-        <div class="nav-links">
-            {% if user.is_authenticated %}
-                <a href="{% url 'core:pantry' %}" class="nav-link"> <!-- TODO: Need to change to dashboard later-->
-                    <i class="fas fa-home"></i>
-                    <span>Home</span>
-                </a>
-                <a href="{% url 'core:pantry' %}" class="nav-link">
-                    <i class="fas fa-box"></i>
-                    <span>My Pantry</span>
-                </a>
-                <a href="{% url 'core:recipe_list' %}" class="nav-link">
-                    <i class="fas fa-book"></i>
-                    <span>Recipes</span>
-                </a>
-                <a href="{% url 'core:messages_inbox' %}" class="nav-link {% if 'messages' in request.resolver_match.url_name %}active{% endif %}" style="position: relative;">
-                    <i class="fas fa-envelope"></i>
-                    <span>Messages</span>
-                    {% if unread_message_count > 0 %}
-                    <span class="nav-badge">{{ unread_message_count }}</span>
-                    {% endif %}
-                </a>
-                <a href="{% url 'auth:profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
-                    <i class="fas fa-user"></i>
-                    <span>Profile</span>
-                </a>
-                {% if user.profile.is_custom_admin %}
-                <a href="{% url 'admin_panel:dashboard' %}" class="nav-link {% if 'admin_panel' in request.resolver_match.namespace %}active{% endif %}">
-                    <i class="fas fa-cog"></i>
-                    <span>Admin</span>
-                </a>
-                {% endif %}
-                <div class="user-info" id="userDropdown">
-                    <div class="user-avatar">
-                        {{ user.username|slice:":2"|upper }}
-                    </div>
+  <div class="container">
+    <a href="{% url 'home:landing' %}" class="logo">
+      <i class="fas fa-leaf"></i>
+      <span>LeftOverChef</span>
+    </a>
+    <div class="nav-links">
+      {% if user.is_authenticated %}
+      <a href="{% url 'core:pantry' %}" class="nav-link">
+        <i class="fas fa-box"></i>
+        <span>My Pantry</span>
+      </a>
+      <a href="{% url 'core:recipe_list' %}" class="nav-link">
+        <i class="fas fa-book"></i>
+        <span>Recipes</span>
+      </a>
+      <a
+        href="{% url 'core:messages_inbox' %}"
+        class="nav-link {% if 'messages' in request.resolver_match.url_name %}active{% endif %}"
+        style="position: relative"
+      >
+        <i class="fas fa-envelope"></i>
+        <span>Messages</span>
+        {% if unread_message_count > 0 %}
+        <span class="nav-badge">{{ unread_message_count }}</span>
+        {% endif %}
+      </a>
+      <a
+        href="{% url 'auth:profile' %}"
+        class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}"
+      >
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+      </a>
+      {% if user.profile.is_custom_admin %}
+      <a
+        href="{% url 'admin_panel:dashboard' %}"
+        class="nav-link {% if 'admin_panel' in request.resolver_match.namespace %}active{% endif %}"
+      >
+        <i class="fas fa-cog"></i>
+        <span>Admin</span>
+      </a>
+      {% endif %}
+      <div class="user-info" id="userDropdown">
+        <div class="user-avatar">{{ user.username|slice:":2"|upper }}</div>
 
-                    <span class="user-name">{{ user.profile.display_name }}</span>
-                    
-                    <!-- DROPDOWN ARROW -->
-                    <i class="fas fa-chevron-down dropdown-arrow" id="dropdownArrow"></i>
+        <span class="user-name">{{ user.profile.display_name }}</span>
 
-                    <div class="dropdown-menu" id="dropdownMenu">
+        <!-- DROPDOWN ARROW -->
+        <i class="fas fa-chevron-down dropdown-arrow" id="dropdownArrow"></i>
 
-                        <a href="{% url 'auth:settings' %}" class="dropdown-item">
-                            <i class="fas fa-cog"></i>
-                            Profile Settings
-                        </a>
-                        <a href="{% url 'auth:logout' %}" class="dropdown-item">
-                            <i class="fas fa-sign-out-alt"></i>
-                            Sign Out
-                        </a>
-                    </div>
-                </div>
-            {% else %}
-                <a href="{% url 'auth:login' %}" class="btn btn-ghost">Sign In</a>
-                <a href="{% url 'auth:register' %}" class="btn btn-primary">Get Started</a>
-            {% endif %}
+        <div class="dropdown-menu" id="dropdownMenu">
+          <a href="{% url 'auth:settings' %}" class="dropdown-item">
+            <i class="fas fa-cog"></i>
+            Profile Settings
+          </a>
+          <a href="{% url 'auth:logout' %}" class="dropdown-item">
+            <i class="fas fa-sign-out-alt"></i>
+            Sign Out
+          </a>
         </div>
+      </div>
+      {% else %}
+      <a href="{% url 'auth:login' %}" class="btn btn-ghost">Sign In</a>
+      <a href="{% url 'auth:register' %}" class="btn btn-primary"
+        >Get Started</a
+      >
+      {% endif %}
     </div>
+  </div>
 </nav>
 
 <script>
-// Dropdown functionality for user profile
-document.addEventListener('DOMContentLoaded', function() {
-    const userDropdown = document.getElementById('userDropdown');
-    const dropdownMenu = document.getElementById('dropdownMenu');
+  // Dropdown functionality for user profile
+  document.addEventListener("DOMContentLoaded", function () {
+    const userDropdown = document.getElementById("userDropdown");
+    const dropdownMenu = document.getElementById("dropdownMenu");
     let hideTimeout;
 
     if (userDropdown && dropdownMenu) {
+      function openMenu() {
+        clearTimeout(hideTimeout);
+        const rect = userDropdown.getBoundingClientRect();
+        dropdownMenu.style.top = rect.bottom + 10 + "px";
+        dropdownMenu.style.left = rect.left + "px";
+        dropdownMenu.style.display = "block";
+        dropdownArrow.classList.add("open");
+      }
 
-        function openMenu() {
-            clearTimeout(hideTimeout);
-            const rect = userDropdown.getBoundingClientRect();
-            dropdownMenu.style.top = (rect.bottom + 10) + 'px';
-            dropdownMenu.style.left = rect.left + 'px';
-            dropdownMenu.style.display = 'block';
-            dropdownArrow.classList.add('open');
+      function closeMenu() {
+        hideTimeout = setTimeout(() => {
+          dropdownMenu.style.display = "none";
+          dropdownArrow.classList.remove("open");
+        }, 100);
+      }
+
+      userDropdown.addEventListener("mouseenter", openMenu);
+      userDropdown.addEventListener("mouseleave", closeMenu);
+      dropdownMenu.addEventListener("mouseenter", () =>
+        clearTimeout(hideTimeout)
+      );
+      dropdownMenu.addEventListener("mouseleave", () => {
+        dropdownMenu.style.display = "none";
+        dropdownArrow.classList.remove("open");
+      });
+
+      document.addEventListener("click", function (event) {
+        if (
+          !userDropdown.contains(event.target) &&
+          !dropdownMenu.contains(event.target)
+        ) {
+          dropdownMenu.style.display = "none";
+          dropdownArrow.classList.remove("open");
         }
-
-        function closeMenu() {
-            hideTimeout = setTimeout(() => {
-                dropdownMenu.style.display = 'none';
-                dropdownArrow.classList.remove('open');
-            }, 100);
-        }
-
-        userDropdown.addEventListener('mouseenter', openMenu);
-        userDropdown.addEventListener('mouseleave', closeMenu);
-        dropdownMenu.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
-        dropdownMenu.addEventListener('mouseleave', () => {
-            dropdownMenu.style.display = 'none';
-            dropdownArrow.classList.remove('open');
-        });
-
-        document.addEventListener('click', function(event) {
-            if (!userDropdown.contains(event.target) && !dropdownMenu.contains(event.target)) {
-                dropdownMenu.style.display = 'none';
-                dropdownArrow.classList.remove('open');
-            }
-        });
+      });
     }
-});
+  });
 </script>
