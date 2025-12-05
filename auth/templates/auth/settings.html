@@ -216,9 +216,21 @@
   }
 
   function previewImage(input) {
+    if (!input.files || !input.files[0]) {
+      return;
+    }
     const preview = document.getElementById("profile-preview");
     const reader = new FileReader();
-    reader.onload = e => preview.innerHTML = `<img src="${e.target.result}" class="profile-img">`;
+    reader.onload = function(e) {
+      // If preview is already an img element, just update its src
+      if (preview.tagName === 'IMG') {
+        preview.src = e.target.result;
+      } else {
+        // If preview is a div placeholder, replace it with an img
+        preview.innerHTML = `<img src="${e.target.result}" class="profile-img" alt="Profile preview">`;
+        preview.classList.remove('profile-placeholder');
+      }
+    };
     reader.readAsDataURL(input.files[0]);
   }
 
