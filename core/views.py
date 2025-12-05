@@ -69,13 +69,8 @@ def pantry(request):
     # Get expiring ingredients (3 days or less)
     expiring_ingredients = [ing for ing in ingredients_data if ing["days_left"] <= 3]
 
-    # Get unique tags from all user's ingredients for the dropdown
-    all_user_ingredients = FoodEntry.objects.filter(user=request.user)
-    all_tags = set()
-    for ing in all_user_ingredients:
-        if ing.tags:
-            all_tags.update(ing.tags)
-    available_tags = sorted(list(all_tags))
+    # Define all available tags (always show these categories)
+    available_tags = ["Protein", "Vegetables", "Fruits", "Dairy", "Grains", "Other"]
 
     # Get unique categories
     categories = set()
