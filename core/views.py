@@ -19,9 +19,9 @@ import json
 # def dashboard(request):
 #     return render(request, "dashboard.html")
 
+
 def landing(request):
     return render(request, "landing.html")
-
 
 
 @login_required
@@ -51,6 +51,7 @@ def pantry(request):
     ingredients_data = []
     for ingredient in ingredients:
         days_left = (ingredient.expire_date - now).days
+        days_ago = abs(days_left) if days_left < 0 else None
         ingredients_data.append(
             {
                 "id": ingredient.id,
@@ -60,6 +61,7 @@ def pantry(request):
                 "category": ingredient.tags[0] if ingredient.tags else "Other",
                 "expire_date": ingredient.expire_date,
                 "days_left": days_left,
+                "days_ago": days_ago,
                 "image_url": ingredient.image_url,
             }
         )

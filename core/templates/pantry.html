@@ -314,6 +314,12 @@ LeftOverChef{% endblock %} {% block extra_css %}
     font-weight: 500;
   }
 
+  .ingredient-expiry.expired {
+    color: #6c757d;
+    font-weight: 500;
+    font-style: italic;
+  }
+
   .ingredient-actions {
     display: flex;
     gap: 0.5rem;
@@ -487,7 +493,7 @@ LeftOverChef{% endblock %} {% block extra_css %}
         <div class="expiring-badges">
           {% for ing in expiring_ingredients %}
           <span class="badge-expiring">
-            {{ ing.name }} - {{ ing.days_left }} day{% if ing.days_left != 1 %}s{% endif %}
+            {{ ing.name }} - {% if ing.days_left < 0 %}Expired {{ ing.days_ago }} day{% if ing.days_ago != 1 %}s{% endif %} ago{% else %}{{ ing.days_left }} day{% if ing.days_left != 1 %}s{% endif %}{% endif %}
           </span>
           {% endfor %}
         </div>
@@ -569,12 +575,16 @@ LeftOverChef{% endblock %} {% block extra_css %}
               <p class="ingredient-quantity">{{ ingredient.size }}</p>
               <span class="ingredient-category">{{ ingredient.category }}</span>
               <div
-                class="ingredient-expiry {% if ingredient.days_left <= 3 %}expiring-soon{% endif %}"
+                class="ingredient-expiry {% if ingredient.days_left < 0 %}expired{% elif ingredient.days_left <= 3 %}expiring-soon{% endif %}"
               >
                 <i class="fas fa-calendar"></i>
-                <span
-                  >{{ ingredient.days_left }} day{% if ingredient.days_left != 1 %}s{% endif %} left</span
-                >
+                <span>
+                  {% if ingredient.days_left < 0 %}
+                    Expired {{ ingredient.days_ago }} day{% if ingredient.days_ago != 1 %}s{% endif %} ago
+                  {% else %}
+                    {{ ingredient.days_left }} day{% if ingredient.days_left != 1 %}s{% endif %} left
+                  {% endif %}
+                </span>
               </div>
             </div>
           </div>
