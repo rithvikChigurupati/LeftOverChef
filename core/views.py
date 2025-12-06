@@ -205,8 +205,12 @@ def messages_inbox(request):
     """Display inbox with all conversations for the current user"""
     user = request.user
 
-    # Get all unique conversations for this user
-    user_messages = MessageEntry.get_user_messages(user)
+    # Get all unique conversations for this user, with profile relationships loaded
+    user_messages = (
+        MessageEntry.get_user_messages(user)
+        .select_related("sender__profile")
+        .prefetch_related("participants__profile")
+    )
 
     # Group by conversation_id and get the latest message for each
     conversations = {}
@@ -236,9 +240,16 @@ def messages_inbox(request):
         # Check if this is a system notification
         is_system_notification = conv_id.startswith("system_")
 
-        # For group conversations, create a display name from participant usernames
+        # For group conversations, create a display name from participant display names
         if conv_data["is_group"]:
-            participant_names = [p.username for p in other_participants]
+            participant_names = [
+                (
+                    p.profile.display_name
+                    if hasattr(p, "profile") and p.profile
+                    else p.username
+                )
+                for p in other_participants
+            ]
             if len(participant_names) > 3:
                 conv_data["display_name"] = (
                     ", ".join(participant_names[:3])
@@ -252,11 +263,15 @@ def messages_inbox(request):
             # System notifications (like expiration alerts)
             conv_data["display_name"] = "System Notifications"
         else:
-            conv_data["display_name"] = (
-                other_participants[0].username
-                if other_participants
-                else "Leftover Chef"
-            )
+            if other_participants:
+                other_user = other_participants[0]
+                conv_data["display_name"] = (
+                    other_user.profile.display_name
+                    if hasattr(other_user, "profile") and other_user.profile
+                    else other_user.username
+                )
+            else:
+                conv_data["display_name"] = "Leftover Chef"
 
         # Count unread messages in this conversation
         # For system notifications, include messages even if sent by user

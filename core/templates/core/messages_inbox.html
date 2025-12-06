@@ -1,85 +1,83 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}Messages - LeftOverChef{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/messaging.css' %}">
-{% endblock %}
-
-{% block content %}
+{% extends 'base.html' %} {% load static %} {% block title %}Messages -
+LeftOverChef{% endblock %} {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/messaging.css' %}" />
+{% endblock %} {% block content %}
 <div class="messaging-container">
-    <div class="container" style="max-width: 1200px; padding: 2rem 20px;">
-        <!-- Header -->
-        <div class="messages-header">
-            <div>
-                <h1><i class="fas fa-envelope"></i> Messages</h1>
-                <p>Connect with other chefs and coordinate recipe sharing</p>
-            </div>
-            <a href="{% url 'core:new_message' %}" class="btn btn-primary">
-                <i class="fas fa-plus"></i> New Message
-            </a>
-        </div>
-
-        <!-- Messages List -->
-        <div class="messages-wrapper">
-            {% if conversations %}
-            <div class="conversations-list">
-                {% for conv in conversations %}
-                <a href="{% url 'core:conversation' conv.conversation_id %}" class="conversation-item {% if conv.unread_count > 0 %}unread{% endif %}">
-                    <div class="conversation-avatar">
-                        {% if conv.is_group %}
-                            <i class="fas fa-users"></i>
-                        {% else %}
-                            {% if conv.other_participants %}
-                                {{ conv.other_participants.0.username|slice:":2"|upper }}
-                            {% else %}
-                                <i class="fas fa-user"></i>
-                            {% endif %}
-                        {% endif %}
-                    </div>
-                    <div class="conversation-content">
-                        <div class="conversation-header">
-                            <h3>
-                                {% if conv.is_group %}
-                                    {{ conv.display_name }}
-                                {% else %}
-                                    {% if conv.other_participants %}
-                                        {{ conv.other_participants.0.username }}
-                                    {% else %}
-                                        Leftover Chef
-                                    {% endif %}
-                                {% endif %}
-                            </h3>
-                            <span class="conversation-time" data-utc-time-relative="{{ conv.latest_message.created_at|date:'c' }}">
-                                {{ conv.latest_message.created_at|timesince }} ago
-                            </span>
-                        </div>
-                        <div class="conversation-preview">
-                            <p>
-                                <strong>{{ conv.latest_message.sender.username }}:</strong>
-                                {{ conv.latest_message.content|truncatewords:20 }}
-                            </p>
-                            {% if conv.unread_count > 0 %}
-                            <span class="unread-badge">{{ conv.unread_count }}</span>
-                            {% endif %}
-                        </div>
-                    </div>
-                </a>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="empty-state">
-                <i class="fas fa-inbox"></i>
-                <h2>No messages yet</h2>
-                <p>Start a conversation with other chefs to share recipes and coordinate meetups</p>
-                <a href="{% url 'core:new_message' %}" class="btn btn-primary">
-                    <i class="fas fa-plus"></i> Start a Conversation
-                </a>
-            </div>
-            {% endif %}
-        </div>
+  <div class="container" style="max-width: 1200px; padding: 2rem 20px">
+    <!-- Header -->
+    <div class="messages-header">
+      <div>
+        <h1><i class="fas fa-envelope"></i> Messages</h1>
+        <p>Connect with other chefs and coordinate recipe sharing</p>
+      </div>
+      <a href="{% url 'core:new_message' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> New Message
+      </a>
     </div>
+
+    <!-- Messages List -->
+    <div class="messages-wrapper">
+      {% if conversations %}
+      <div class="conversations-list">
+        {% for conv in conversations %}
+        <a
+          href="{% url 'core:conversation' conv.conversation_id %}"
+          class="conversation-item {% if conv.unread_count > 0 %}unread{% endif %}"
+        >
+          <div class="conversation-avatar">
+            {% if conv.is_group %}
+              <i class="fas fa-users"></i>
+            {% else %}
+              {% if conv.other_participants %}
+                {% with other_user=conv.other_participants.0 %}
+                  {% if other_user.profile and other_user.profile.display_name %}
+                    {{ other_user.profile.display_name|slice:":2"|upper }}
+                  {% else %}
+                    {{ other_user.username|slice:":2"|upper }}
+                  {% endif %}
+                {% endwith %}
+              {% else %}
+                <i class="fas fa-user"></i>
+              {% endif %}
+            {% endif %}
+          </div>
+          <div class="conversation-content">
+            <div class="conversation-header">
+              <h3>{{ conv.display_name }}</h3>
+              <span
+                class="conversation-time"
+                data-utc-time-relative="{{ conv.latest_message.created_at|date:'c' }}"
+              >
+                {{ conv.latest_message.created_at|timesince }} ago
+              </span>
+            </div>
+            <div class="conversation-preview">
+              <p>
+                <strong>{% if conv.latest_message.sender.profile and conv.latest_message.sender.profile.display_name %}{{ conv.latest_message.sender.profile.display_name }}{% else %}{{ conv.latest_message.sender.username }}{% endif %}:</strong>
+                {{ conv.latest_message.content|truncatewords:20 }}
+              </p>
+              {% if conv.unread_count > 0 %}
+              <span class="unread-badge">{{ conv.unread_count }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h2>No messages yet</h2>
+        <p>
+          Start a conversation with other chefs to share recipes and coordinate
+          meetups
+        </p>
+        <a href="{% url 'core:new_message' %}" class="btn btn-primary">
+          <i class="fas fa-plus"></i> Start a Conversation
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
 </div>
 {% endblock %}
-
